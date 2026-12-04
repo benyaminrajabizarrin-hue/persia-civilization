@@ -46,7 +46,7 @@ func _default_data() -> Dictionary:
 			{"name":"اردوان","role":"فرماندار کل","skill":7,"loyalty":68}
 		],
 		"history": ["سال نخست: تاج‌گذاری و آغاز فرمانروایی آریامهر."],
-		"ruler": {"name":"آریامهر","hair":"مشکی","hair_style":"موج‌دار","clothes":"شنل شاهنشاهی","appearance_age":28},
+		"ruler": {"name":"آریامهر","hair":"مشکی","hair_style":"موج‌دار","clothes":"شنل شاهنشاهی","appearance_age":28,"eyes":"قهوه‌ای","skin":"گندمی","accessory":"تاج طلایی","trait":"خردمند","emblem":"👑","bio":"فرمانروای جوان دودمان پارس."},
 		"family": [{"name":"آریامهر","role":"پادشاه","age":28,"parent":"—"},{"name":"اردشیر","role":"وارث","age":12,"parent":"آریامهر"},{"name":"آتوسا","role":"خواهر","age":24,"parent":"—"},{"name":"داریوش بزرگ","role":"نیای دودمان","age":65,"parent":"—"}],
 		"friends": ["فرماندار پارس","دانشمند دربار"], "rivals": ["مدعی تاج‌وتخت"], "alliances": ["پیمان دوستی با بابل"], "realms": [{"name":"بابل","power":48,"relation":55,"status":"مستقل"},{"name":"عیلام","power":34,"relation":45,"status":"مستقل"},{"name":"لیدیه","power":62,"relation":40,"status":"مستقل"},{"name":"ماد","power":38,"relation":74,"status":"هم‌پیمان"},{"name":"باختر","power":43,"relation":52,"status":"مستقل"},{"name":"آشور","power":70,"relation":30,"status":"مستقل"},{"name":"ارمنستان","power":31,"relation":48,"status":"مستقل"},{"name":"مصر","power":78,"relation":25,"status":"مستقل"}], "war_log": ["آغاز دوران صلح و سازندگی."], "campaigns": 0, "selected_realm": "بابل"
 	}
@@ -275,24 +275,73 @@ func _page_history() -> void:
 
 
 func _page_character() -> void:
-	_section("شناسنامه فرمانروا")
-	_text("شخصیت اصلی بازی، چهره و هویت مستقل دارد. انتخاب‌ها فقط ظاهر و مشخصات نمایشی را تغییر می‌دهند و ذخیره می‌شوند.")
+	_section("پروفایل شخصیت")
+	_text("این شخصیت، قهرمان داستان توست. هویت، ظاهر و ویژگی‌هایش را انتخاب کن؛ همه تغییرات در بازی ذخیره می‌شوند.")
 	_panel_start()
-	_label("👑  %s" % data.ruler.name, 24, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_label("سن واقعی: %d سال" % data.age, 15, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	_label("مو: %s  •  مدل مو: %s" % [data.ruler.hair, data.ruler.hair_style], 14, MUTED)
-	_label("پوشش: %s" % data.ruler.clothes, 14, MUTED)
+	_label(str(data.ruler.get("emblem", "👑")), 52, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(str(data.ruler.get("name", data.king)), 25, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("فرمانروای دودمان پارس  •  %d ساله" % data.age, 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("ویژگی: %s  |  پوشش: %s" % [str(data.ruler.get("trait", "خردمند")), str(data.ruler.get("clothes", "شنل شاهنشاهی"))], 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(str(data.ruler.get("bio", "فرمانروای جوان دودمان پارس.")), 13, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	_panel_end()
-	_section("سفارشی‌سازی شخصیت")
-	_action("تغییر نام فرمانروا", "نام را از میان گزینه‌های پیشنهادی انتخاب کنید", _cycle_ruler_name)
-	_action("تغییر رنگ مو", "مشکی، قهوه‌ای، خرمایی یا نقره‌ای", _cycle_hair)
-	_action("تغییر مدل مو", "کوتاه، موج‌دار، بلند یا بافته", _cycle_hair_style)
-	_action("تغییر پوشش", "شنل شاهنشاهی، لباس رسمی یا زره تشریفاتی", _cycle_clothes)
-	_action("تغییر سن نمایشی", "سن شخصیت در شناسنامه و سال‌نامه تغییر می‌کند", _age_ruler)
-	_section("ویژگی‌های فرمانروا")
+	_section("اطلاعات پروفایل")
+	var name_edit := LineEdit.new()
+	name_edit.text = str(data.ruler.get("name", data.king))
+	name_edit.placeholder_text = "نام شخصیت"
+	name_edit.custom_minimum_size.y = 48
+	name_edit.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	name_edit.add_theme_color_override("font_color", TEXT)
+	body.add_child(name_edit)
+	_button("ذخیره نام شخصیت", func(): _set_ruler_name(name_edit.text), GOLD)
+	var bio_edit := LineEdit.new()
+	bio_edit.text = str(data.ruler.get("bio", ""))
+	bio_edit.placeholder_text = "شرح کوتاه شخصیت خودت"
+	bio_edit.custom_minimum_size.y = 48
+	bio_edit.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	bio_edit.add_theme_color_override("font_color", TEXT)
+	body.add_child(bio_edit)
+	_button("ذخیره شرح پروفایل", func(): data.ruler.bio = bio_edit.text.strip_edges().substr(0, 90); _refresh(), PANEL_LIGHT)
+	_section("سفارشی‌سازی چهره و ظاهر")
+	_option_row("نماد پروفایل", "emblem", ["👑", "🦅", "🦁", "🐎", "⚔️", "🌟"])
+	_option_row("رنگ مو", "hair", ["مشکی", "قهوه‌ای", "خرمایی", "نقره‌ای", "طلایی"])
+	_option_row("مدل مو", "hair_style", ["کوتاه", "موج‌دار", "بلند", "بافته", "فر"])
+	_option_row("رنگ چشم", "eyes", ["قهوه‌ای", "سبز", "آبی", "خاکستری"])
+	_option_row("رنگ پوست", "skin", ["روشن", "گندمی", "سبزه", "تیره"])
+	_option_row("پوشش", "clothes", ["شنل شاهنشاهی", "لباس رسمی", "زره تشریفاتی", "جامه درباری", "لباس ساده"])
+	_option_row("اکسسوری", "accessory", ["تاج طلایی", "تاج نقره‌ای", "گردنبند", "گوشواره", "بدون اکسسوری"])
+	_option_row("ویژگی شخصیتی", "trait", ["خردمند", "جسور", "دیپلمات", "سخت‌گیر", "مردمی", "بلندپرواز"])
+	_section("مشخصات و میراث")
+	_stat_line("سن شخصیت", "%d سال" % data.age)
+	_stat_line("مدت فرمانروایی", "%d سال" % data.reign)
+	_stat_line("وارث دودمان", str(data.heir))
 	_meter("اعتبار و شکوه", mini(100, data.prestige))
 	_meter("دانش و خرد", mini(100, data.science))
 	_meter("محبوبیت", data.happiness)
+
+func _set_ruler_name(value: String) -> void:
+	var clean := value.strip_edges()
+	if clean.is_empty():
+		notice = "نام شخصیت نمی‌تواند خالی باشد."
+		_build_ui()
+		return
+	data.ruler.name = clean.substr(0, 24)
+	data.king = data.ruler.name
+	_log("نام فرمانروا به %s تغییر یافت." % data.king)
+	_refresh()
+
+func _option_row(title: String, key: String, choices: Array) -> void:
+	_panel_start()
+	_label(title, 14, TEXT)
+	var picker := OptionButton.new()
+	picker.custom_minimum_size.y = 46
+	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for choice in choices:
+		picker.add_item(str(choice))
+	var current := choices.find(str(data.ruler.get(key, choices[0])))
+	picker.select(maxi(0, current))
+	picker.item_selected.connect(func(index: int): data.ruler[key] = choices[index]; _refresh())
+	_current_card.add_child(picker)
+	_panel_end()
 
 func _cycle_ruler_name() -> void:
 	var names := ["آریامهر","اردشیر","آرمان","کوروش","داریوش","بهرام"]
