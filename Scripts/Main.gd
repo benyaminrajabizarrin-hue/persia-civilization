@@ -155,14 +155,58 @@ func _build_ui() -> void:
 	_label("تمدن پارس  •  شبیه‌ساز زندگی و پادشاهی", 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _header_card() -> void:
-	_panel_start()
-	_label("تمدن پارس", 13, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_label("👑  %s" % data.king, 27, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	_label("فرمانروای شاهنشاهی  •  %d ساله" % data.age, 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#e1f0e7")
+	style.set_corner_radius_all(20)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	style.content_margin_top = 15
+	style.content_margin_bottom = 15
+	panel.add_theme_stylebox_override("panel", style)
+	body.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 7)
+	panel.add_child(column)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	column.add_child(top)
+	var emblem := Label.new()
+	emblem.text = str(data.ruler.get("emblem", "👑"))
+	emblem.add_theme_font_size_override("font_size", 39)
+	top.add_child(emblem)
+	var identity := VBoxContainer.new()
+	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(identity)
+	var title := Label.new()
+	title.text = str(data.ruler.get("name", data.king))
+	title.add_theme_font_size_override("font_size", 23)
+	title.add_theme_color_override("font_color", Color("#234d40"))
+	identity.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "فرمانروای پارس  •  %d ساله" % data.age
+	subtitle.add_theme_font_size_override("font_size", 12)
+	subtitle.add_theme_color_override("font_color", Color("#587568"))
+	identity.add_child(subtitle)
 	var divider := HSeparator.new()
-	_current_card.add_child(divider)
-	_label("سال %d  •  سال پادشاهی %d  •  سطح تمدن %d" % [data.year, data.reign, data.level], 12, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	_panel_end()
+	column.add_child(divider)
+	var progress := Label.new()
+	progress.text = "سال %d  ·  دوره پادشاهی %d  ·  سطح تمدن %d" % [data.year, data.reign, data.level]
+	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	progress.add_theme_font_size_override("font_size", 12)
+	progress.add_theme_color_override("font_color", Color("#587568"))
+	column.add_child(progress)
+	var profile := Button.new()
+	profile.text = "ویرایش پروفایل و ظاهر شخصیت  ✎"
+	profile.custom_minimum_size.y = 42
+	profile.add_theme_color_override("font_color", Color("#ffffff"))
+	profile.add_theme_color_override("font_size", 13)
+	var profile_style := StyleBoxFlat.new()
+	profile_style.bg_color = GOLD
+	profile_style.set_corner_radius_all(11)
+	profile.add_theme_stylebox_override("normal", profile_style)
+	profile.pressed.connect(func(): active_page = "شخصیت"; _build_ui())
+	column.add_child(profile)
 
 func _stats() -> void:
 	_section("وضعیت شاهنشاهی")
@@ -182,22 +226,31 @@ func _stats() -> void:
 	_stat_card(grid, "فرهنگ", "%d" % data.culture)
 
 func _navigation() -> void:
-	_section("بخش‌های بازی")
+	_section("زندگی و اداره شاهنشاهی")
 	var row := HFlowContainer.new()
-	row.add_theme_constant_override("h_separation", 6)
-	row.add_theme_constant_override("v_separation", 6)
+	row.add_theme_constant_override("h_separation", 7)
+	row.add_theme_constant_override("v_separation", 7)
 	body.add_child(row)
-	for page in ["حکومت", "شخصیت", "نقشه", "فرماندهی", "خاندان", "اقتصاد", "شهرها", "فناوری", "دیپلماسی", "استان‌ها", "دربار", "سال‌نامه"]:
+	var pages := [
+		["حکومت", "🏛"], ["شخصیت", "🧑"], ["نقشه", "🗺"],
+		["فرماندهی", "⚜"], ["خاندان", "👨‍👩‍👧"], ["اقتصاد", "💰"],
+		["شهرها", "🏙"], ["فناوری", "🔬"], ["دیپلماسی", "🤝"],
+		["استان‌ها", "📍"], ["دربار", "👑"], ["سال‌نامه", "📜"]
+	]
+	for item in pages:
+		var page: String = item[0]
 		var button := Button.new()
-		button.text = page
-		button.custom_minimum_size = Vector2(102, 42)
+		button.text = "%s  %s" % [item[1], page]
+		button.custom_minimum_size = Vector2(102, 48)
 		button.add_theme_font_size_override("font_size", 12)
 		button.add_theme_color_override("font_color", Color("#ffffff") if active_page == page else TEXT)
 		var style := StyleBoxFlat.new()
-		style.bg_color = GOLD if active_page == page else PANEL
-		style.border_color = Color("#dce5de")
+		style.bg_color = GOLD if active_page == page else Color("#ffffff")
+		style.border_color = Color("#dce7e0")
 		style.set_border_width_all(1)
-		style.set_corner_radius_all(10)
+		style.set_corner_radius_all(13)
+		style.content_margin_left = 8
+		style.content_margin_right = 8
 		button.add_theme_stylebox_override("normal", style)
 		var hover := style.duplicate()
 		hover.bg_color = GOLD.lightened(0.10) if active_page == page else PANEL_LIGHT
