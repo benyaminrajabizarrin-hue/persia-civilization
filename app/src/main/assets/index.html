@@ -107,7 +107,7 @@ function resolveEvent(i){
 const ev=storyEvents[s.pendingEvent];if(!ev)return closeSheet();const c=ev.choices[i];const key=c[1],amount=c[2];
 if(key==="happiness")s.happiness=Math.max(0,Math.min(100,s.happiness+amount));
 else s[key]=Math.max(0,s[key]+amount);
-if(c[4]){s.gold=Math.max(0,s.gold+c[4])}
+
 log("رویداد «"+ev.title+"»: "+c[3],"special");delete s.pendingEvent;notice("تصمیم تو ثبت شد؛ تاریخ پارس با انتخاب تو پیش می‌رود.");render();closeSheet();
 }
 function openProvinces(){
