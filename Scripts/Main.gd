@@ -1,14 +1,16 @@
 extends Control
 
 const SAVE_PATH := "user://تمدن_پارس_ذخیره.json"
-# هویت بصری: داشبورد استراتژیک تیره با رنگ‌های لاجوردی، فیروزه‌ای و طلایی
-const GOLD := Color("#D6AD68")
-const PANEL := Color("#1D2B34")
-const PANEL_LIGHT := Color("#263A44")
-const BG := Color("#111B22")
-const MUTED := Color("#9BAEB2")
-const TEXT := Color("#F2EEE5")
-const BORDER := Color("#344852")
+# هویت بصری نسخه اولیه: آبی شاهانه، زمینه روشن و جزئیات طلایی
+const GOLD := Color("#D9A441")
+const PANEL := Color("#FFFFFF")
+const PANEL_LIGHT := Color("#EEF3F8")
+const BG := Color("#F3F6FA")
+const MUTED := Color("#718096")
+const TEXT := Color("#243247")
+const BORDER := Color("#DCE4ED")
+const BLUE := Color("#183B66")
+const BLUE_LIGHT := Color("#24558B")
 
 var data: Dictionary = {}
 var body: VBoxContainer
@@ -134,7 +136,6 @@ func _build_ui() -> void:
 	scroll.add_child(body)
 	match active_page:
 		"حکومت":
-			_stats()
 			_page_government()
 		"نقشه": _page_map()
 		"فرماندهی": _page_command()
