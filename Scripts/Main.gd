@@ -1,12 +1,13 @@
 extends Control
 
 const SAVE_PATH := "user://تمدن_پارس_ذخیره.json"
-const GOLD := Color("#d6ad61")
-const PANEL := Color("#182337")
-const PANEL_LIGHT := Color("#263955")
-const BG := Color("#0c1422")
-const MUTED := Color("#aab7c9")
-const TEXT := Color("#f3ead8")
+# رابط کاربری تازه: شبیه‌ساز متنیِ روشن و مینیمال با هویت بصری مستقل
+const GOLD := Color("#287a55")
+const PANEL := Color("#ffffff")
+const PANEL_LIGHT := Color("#e8f1eb")
+const BG := Color("#f3f5f2")
+const MUTED := Color("#68756e")
+const TEXT := Color("#202b25")
 
 var data: Dictionary = {}
 var body: VBoxContainer
@@ -104,21 +105,26 @@ func _build_ui() -> void:
 	background.color = BG
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
+	var safe := MarginContainer.new()
+	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	safe.add_theme_constant_override("margin_left", 12)
+	safe.add_theme_constant_override("margin_right", 12)
+	safe.add_theme_constant_override("margin_top", 10)
+	safe.add_theme_constant_override("margin_bottom", 10)
+	add_child(safe)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 8)
+	safe.add_child(layout)
 	var scroll := ScrollContainer.new()
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll.offset_left = 14
-	scroll.offset_top = 14
-	scroll.offset_right = -14
-	scroll.offset_bottom = -14
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
+	layout.add_child(scroll)
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 10)
+	body.add_theme_constant_override("separation", 11)
 	body.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	scroll.add_child(body)
-	_label("تمدن پارس", 31, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_label("شبیه‌ساز پادشاهی و سرنوشت یک تمدن", 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	_header_card()
 	_stats()
 	_navigation()
@@ -136,14 +142,20 @@ func _build_ui() -> void:
 		"خاندان": _page_family()
 		"سال‌نامه": _page_history()
 	if notice != "":
+		_panel_start()
 		_label(notice, 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		_panel_end()
 	_button("ذخیره بازی", _save_notice, PANEL_LIGHT)
-	_label("نسخه توسعه ۳.۰ • آفلاین • ذخیره محلی", 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("تمدن پارس  •  شبیه‌ساز زندگی و پادشاهی", 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _header_card() -> void:
 	_panel_start()
-	_label("فرمانروا: %s  |  سن: %d" % [data.king, data.age], 17, TEXT)
-	_label("سال %d فرمانروایی  •  سال سلطنتی %d  •  سطح تمدن %d" % [data.reign, data.year, data.level], 13, MUTED)
+	_label("👑  تمدن پارس", 13, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(data.king, 27, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("فرمانروا • %d ساله" % data.age, 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	var divider := HSeparator.new()
+	_current_card.add_child(divider)
+	_label("سال %d  |  سال پادشاهی %d  |  سطح تمدن %d" % [data.year, data.reign, data.level], 12, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	_panel_end()
 
 func _stats() -> void:
@@ -164,20 +176,26 @@ func _stats() -> void:
 	_stat_card(grid, "فرهنگ", "%d" % data.culture)
 
 func _navigation() -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
+	_section("بخش‌های بازی")
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
 	body.add_child(row)
 	for page in ["حکومت", "شخصیت", "نقشه", "فرماندهی", "خاندان", "اقتصاد", "شهرها", "فناوری", "دیپلماسی", "استان‌ها", "دربار", "سال‌نامه"]:
 		var button := Button.new()
 		button.text = page
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size.y = 44
+		button.custom_minimum_size = Vector2(102, 42)
 		button.add_theme_font_size_override("font_size", 12)
-		button.add_theme_color_override("font_color", TEXT)
+		button.add_theme_color_override("font_color", Color("#ffffff") if active_page == page else TEXT)
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color("#795a31") if active_page == page else PANEL_LIGHT
-		style.set_corner_radius_all(8)
+		style.bg_color = GOLD if active_page == page else PANEL
+		style.border_color = Color("#dce5de")
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(10)
 		button.add_theme_stylebox_override("normal", style)
+		var hover := style.duplicate()
+		hover.bg_color = GOLD.lightened(0.10) if active_page == page else PANEL_LIGHT
+		button.add_theme_stylebox_override("hover", hover)
 		button.pressed.connect(func(): active_page = page; notice = ""; _build_ui())
 		row.add_child(button)
 
@@ -879,7 +897,7 @@ func _panel_start() -> void:
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL
-	style.border_color = Color("#304762")
+	style.border_color = Color("#dce5de")
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(11)
 	style.content_margin_left = 12
@@ -932,13 +950,23 @@ func _meter(title: String, value: int) -> void:
 	bar.max_value = 100
 	bar.value = clampi(value, 0, 100)
 	bar.show_percentage = false
-	bar.custom_minimum_size.y = 10
+	bar.custom_minimum_size.y = 9
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = GOLD
+	fill.set_corner_radius_all(8)
+	bar.add_theme_stylebox_override("fill", fill)
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("#e5ebe6")
+	track.set_corner_radius_all(8)
+	bar.add_theme_stylebox_override("background", track)
 	container.add_child(bar)
 
 func _stat_card(grid: GridContainer, title: String, value: String) -> void:
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL
+	style.border_color = Color("#e0e8e2")
+	style.set_border_width_all(1)
 	style.set_corner_radius_all(10)
 	style.content_margin_left = 9
 	style.content_margin_right = 9
@@ -986,7 +1014,9 @@ func _button(caption: String, action: Callable, color: Color) -> void:
 	button.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
-	style.set_corner_radius_all(9)
+	style.border_color = Color("#d8e2da")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(10)
 	style.content_margin_left = 9
 	style.content_margin_right = 9
 	style.content_margin_top = 7
