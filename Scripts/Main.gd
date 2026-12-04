@@ -146,16 +146,22 @@ func _build_ui() -> void:
 		_label(notice, 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 		_panel_end()
 	_button("ذخیره بازی", _save_notice, PANEL_LIGHT)
+	_panel_start()
+	_label("پشتیبانی و پیشنهادها", 15, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("ایده یا مشکلی داری؟ از طریق ایمیل با سازنده در ارتباط باش.", 12, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("benyaminrajabizarrin@gmail.com", 13, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_button("ارسال پیشنهاد یا گزارش مشکل", _open_support, GOLD)
+	_panel_end()
 	_label("تمدن پارس  •  شبیه‌ساز زندگی و پادشاهی", 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _header_card() -> void:
 	_panel_start()
-	_label("👑  تمدن پارس", 13, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(data.king, 27, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	_label("فرمانروا • %d ساله" % data.age, 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("تمدن پارس", 13, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("👑  %s" % data.king, 27, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("فرمانروای شاهنشاهی  •  %d ساله" % data.age, 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	var divider := HSeparator.new()
 	_current_card.add_child(divider)
-	_label("سال %d  |  سال پادشاهی %d  |  سطح تمدن %d" % [data.year, data.reign, data.level], 12, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("سال %d  •  سال پادشاهی %d  •  سطح تمدن %d" % [data.year, data.reign, data.level], 12, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	_panel_end()
 
 func _stats() -> void:
@@ -882,6 +888,9 @@ func _refresh() -> void:
 	_save_game()
 	_build_ui()
 
+func _open_support() -> void:
+	OS.shell_open("mailto:benyaminrajabizarrin@gmail.com?subject=" + Uri.encode("پیشنهاد یا پشتیبانی تمدن پارس"))
+
 func _save_notice() -> void:
 	_save_game()
 	notice = "بازی با موفقیت روی دستگاه ذخیره شد."
@@ -897,9 +906,9 @@ func _panel_start() -> void:
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL
-	style.border_color = Color("#dce5de")
+	style.border_color = Color("#e0e9e3")
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(11)
+	style.set_corner_radius_all(15)
 	style.content_margin_left = 12
 	style.content_margin_right = 12
 	style.content_margin_top = 10
@@ -964,10 +973,10 @@ func _meter(title: String, value: int) -> void:
 func _stat_card(grid: GridContainer, title: String, value: String) -> void:
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL
-	style.border_color = Color("#e0e8e2")
+	style.bg_color = Color("#ffffff")
+	style.border_color = Color("#e0e9e3")
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(10)
+	style.set_corner_radius_all(13)
 	style.content_margin_left = 9
 	style.content_margin_right = 9
 	style.content_margin_top = 8
@@ -1014,9 +1023,9 @@ func _button(caption: String, action: Callable, color: Color) -> void:
 	button.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
-	style.border_color = Color("#d8e2da")
+	style.border_color = Color("#dce7e0")
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(10)
+	style.set_corner_radius_all(13)
 	style.content_margin_left = 9
 	style.content_margin_right = 9
 	style.content_margin_top = 7
