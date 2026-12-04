@@ -290,7 +290,7 @@ func _page_cities() -> void:
 func _upgrade_city(index: int) -> void:
 	if index < 0 or index >= data.cities.size(): return
 	var city: Dictionary = data.cities[index]
-	var cost := 250 * city.level
+	var cost: int = 250 * int(city.level)
 	if _spend(cost):
 		city.level += 1
 		city.population += 8
