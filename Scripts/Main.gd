@@ -157,43 +157,55 @@ func _build_ui() -> void:
 
 
 func _header_card() -> void:
+	var card := PanelContainer.new()
+	var card_style := StyleBoxFlat.new()
+	card_style.bg_color = BLUE
+	card_style.set_corner_radius_all(15)
+	card_style.content_margin_left = 12
+	card_style.content_margin_right = 12
+	card_style.content_margin_top = 9
+	card_style.content_margin_bottom = 9
+	card.add_theme_stylebox_override("panel", card_style)
+	topbar.add_child(card)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 7)
-	topbar.add_child(row)
+	row.add_theme_constant_override("separation", 9)
+	card.add_child(row)
 	var emblem := Label.new()
 	emblem.text = str(data.ruler.get("emblem", "👑"))
-	emblem.add_theme_font_size_override("font_size", 24)
+	emblem.add_theme_font_size_override("font_size", 27)
 	emblem.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(emblem)
 	var identity := VBoxContainer.new()
 	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	identity.add_theme_constant_override("separation", 1)
+	identity.add_theme_constant_override("separation", 2)
 	row.add_child(identity)
 	var title := Label.new()
-	title.text = str(data.ruler.get("name", data.king))
+	title.text = str(data.ruler.get("name", data.king)) + "  ·  تمدن پارس"
 	title.add_theme_font_size_override("font_size", 15)
-	title.add_theme_color_override("font_color", TEXT)
+	title.add_theme_color_override("font_color", Color("#FFFFFF"))
 	identity.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "سال %d  ·  %d ساله  ·  سطح %d" % [data.year, data.age, data.level]
+	subtitle.text = "سال %d  |  %d ساله  |  فرمانروایی %d" % [data.year, data.age, data.reign]
 	subtitle.add_theme_font_size_override("font_size", 10)
-	subtitle.add_theme_color_override("font_color", MUTED)
+	subtitle.add_theme_color_override("font_color", Color("#D8E5F4"))
 	identity.add_child(subtitle)
 	var profile := Button.new()
-	profile.text = "پروفایل"
-	profile.custom_minimum_size = Vector2(68, 34)
-	profile.add_theme_font_size_override("font_size", 11)
-	profile.add_theme_color_override("font_color", Color("#ffffff"))
+	profile.text = "👤"
+	profile.custom_minimum_size = Vector2(40, 38)
+	profile.add_theme_font_size_override("font_size", 18)
+	profile.add_theme_color_override("font_color", BLUE)
 	var profile_style := StyleBoxFlat.new()
-	profile_style.bg_color = GOLD
+	profile_style.bg_color = Color("#FFFFFF")
 	profile_style.set_corner_radius_all(10)
 	profile.add_theme_stylebox_override("normal", profile_style)
 	profile.pressed.connect(func(): active_page = "شخصیت"; _build_ui())
 	row.add_child(profile)
-	var divider := HSeparator.new()
-	divider.add_theme_color_override("color", BORDER)
-	topbar.add_child(divider)
-
+	var treasury := Label.new()
+	treasury.text = "خزانه  " + _num(data.gold) + " 🪙"
+	treasury.add_theme_font_size_override("font_size", 12)
+	treasury.add_theme_color_override("font_color", Color("#FFE1A6"))
+	treasury.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	topbar.add_child(treasury)
 
 func _stats() -> void:
 	var grid := GridContainer.new()
