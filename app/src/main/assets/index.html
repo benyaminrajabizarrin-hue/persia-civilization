@@ -13,6 +13,10 @@ main{background:white;min-height:430px;padding:5px 16px 15px}.feed{min-height:30
 .navbtn{height:75px;border:0;background:transparent;color:#eaf5ff;font:12px Tahoma;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}.navico{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#20b9b8;color:white;font-size:21px;border:2px solid #ffffff66}.navbtn.active .navico{background:#ed8e31}.yearbtn{width:91px;height:91px;border-radius:50%;background:#13a53e;color:white;border:5px solid white;box-shadow:0 2px 5px #002b58;display:flex;flex-direction:column;justify-content:center;align-items:center;font:bold 17px Tahoma;margin-bottom:10px;justify-self:center}.yearbtn b{font-size:32px;line-height:32px}.minus{position:absolute;bottom:88px;left:calc(50% - 23px);width:46px;height:46px;border-radius:50%;border:4px solid white;background:#d63e3e;color:white;font-size:22px;box-shadow:0 2px 5px #0003}
 .sheetback{display:none;position:fixed;inset:0;background:#06182c88;z-index:10;align-items:flex-end}.sheetback.show{display:flex}.sheet{background:#f8fbfd;width:100%;max-height:78vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px 30px;box-shadow:0 -8px 30px #0003}.sheethead{display:flex;justify-content:space-between;align-items:center;color:#125b8f;font-size:19px;font-weight:bold;margin-bottom:12px}.close{border:0;border-radius:50%;width:35px;height:35px;background:#e2edf4;color:#315d7b;font-size:20px}.action{width:100%;border:0;border-radius:11px;background:#e8f1f7;color:#174e76;text-align:right;padding:14px;margin:5px 0;font:bold 14px Tahoma;min-height:48px}.action small{display:block;color:#718a9b;font-weight:normal;margin-top:5px}.action.primary{background:#0b69a6;color:white}.action:disabled{opacity:.45}
 .notice{color:#167b48;text-align:center;font-size:12px;min-height:18px;padding:5px}
+.eventintro{background:linear-gradient(135deg,#fff5d8,#fff);border:1px solid #efd48d;border-radius:13px;padding:13px;margin:8px 0;color:#6b5120;line-height:1.9;font-size:13px}
+.province{background:#fff;border:1px solid #dce8ef;border-radius:12px;padding:12px;margin:8px 0;color:#24506e}
+.province b{color:#145c91}.quest{border:1px solid #dce8ef;border-radius:12px;padding:12px;margin:8px 0;background:#fff}.quest.done{border-color:#8bc9a0;background:#f0fff4}
+
 @media(min-width:600px){body{max-width:560px;margin:auto;box-shadow:0 0 22px #193b5b22}.bottom{left:50%;right:auto;transform:translateX(-50%);width:560px}.sheetback{justify-content:center}.sheet{max-width:560px;border-radius:20px}}
 </style></head>
 <body>
@@ -29,8 +33,10 @@ main{background:white;min-height:430px;padding:5px 16px 15px}.feed{min-height:30
 </nav>
 <div class="sheetback" id="sheetback" onclick="if(event.target===this)closeSheet()"><div class="sheet"><div class="sheethead"><span id="sheetTitle">فرمانروایی</span><button class="close" onclick="closeSheet()">×</button></div><div id="sheetBody"></div></div></div>
 <script>
-const fresh=()=>({year:1,gold:1200,people:120,food:260,happiness:72,science:0,land:3,buildings:{farm:1,house:1,market:0,library:0,barracks:0},research:[],policy:"متعادل",history:[{text:"نخستین آبادی تمدن پارس بنا شد.",year:1,type:"special"}]});
+const fresh=()=>({year:1,gold:1200,people:120,food:260,happiness:72,science:0,land:3,buildings:{farm:1,house:1,market:0,library:0,barracks:0},research:[],policy:"متعادل",history:[{text:"نخستین آبادی تمدن پارس بنا شد.",year:1,type:"special"}],ruler:"شاه آریامهر",provinces:[{name:"پارس",people:60,loyalty:85,resource:"گندم",level:1},{name:"ماد",people:35,loyalty:78,resource:"آهن",level:1},{name:"خوزستان",people:25,loyalty:82,resource:"خرما",level:1}],questsClaimed:[],eventCount:0});
 let s;try{s=JSON.parse(localStorage.getItem("tamaddon_pars_save"))||fresh();if(typeof s.history[0]==="string")s.history=s.history.map(x=>({text:x,year:s.year,type:"normal"}))}catch(e){s=fresh()}
+if(!s.provinces)s.provinces=[{name:"پارس",people:Math.round(s.people*.5),loyalty:82,resource:"گندم",level:1},{name:"ماد",people:Math.round(s.people*.3),loyalty:78,resource:"آهن",level:1},{name:"خوزستان",people:Math.round(s.people*.2),loyalty:80,resource:"خرما",level:1}];
+if(!s.ruler)s.ruler="شاه آریامهر";if(!s.questsClaimed)s.questsClaimed=[];if(!Number.isFinite(s.eventCount))s.eventCount=0;
 const defs=[["farm","🌾 مزرعه","افزایش تولید غذا",180],["house","🏠 خانه","افزایش ظرفیت و رشد جمعیت",220],["market","🏪 بازار","افزایش درآمد خزانه",300],["library","📚 کتابخانه","تولید دانش سالانه",360],["barracks","🛡 پادگان","افزایش امنیت سرزمین",420]];
 const fa=n=>Math.floor(n).toLocaleString("fa-IR");
 function save(){localStorage.setItem("tamaddon_pars_save",JSON.stringify(s))}
@@ -38,7 +44,7 @@ function log(text,type="normal"){s.history.push({text,year:s.year,type});if(s.hi
 function notice(t){document.getElementById("notice").textContent=t}
 function rank(){return s.year<5?"فرمانروای آبادی پارس":s.year<12?"شاه شهرهای پارس":s.year<25?"فرمانروای سرزمین‌های پارس":"شاهنشاه تمدن پارس"}
 function render(){
-document.getElementById("gold").textContent=fa(s.gold);document.getElementById("subtitle").textContent=rank()+" • سال "+fa(s.year);
+document.getElementById("gold").textContent=fa(s.gold);document.getElementById("ruler").textContent=s.ruler;document.getElementById("subtitle").textContent=rank()+" • سال "+fa(s.year);
 document.getElementById("gPeople").textContent=fa(s.people);document.getElementById("gLand").textContent=fa(s.land);document.getElementById("gBuild").textContent=fa(Object.values(s.buildings).reduce((a,b)=>a+b,0));
 document.getElementById("feed").innerHTML=s.history.slice(-16).reverse().map(e=>{if(typeof e==="string")e={text:e,year:s.year,type:"normal"};return '<div class="entry '+(e.type||"")+'"><span class="yeartag">سال '+fa(e.year||s.year)+'</span>'+e.text+'</div>'}).join("");
 const stability=Math.max(0,Math.min(100,s.happiness)),health=Math.max(0,Math.min(100,Math.round((s.food/(Math.max(1,s.people)*2))*100))),wisdom=Math.min(100,s.science+Object.values(s.buildings).reduce((a,b)=>a+b,0)*5),prestige=Math.min(100,s.land*8+s.year);
@@ -57,10 +63,10 @@ openSheet("حکومت",html)
 let html='<div class="action">🪙 خزانه: '+fa(s.gold)+' سکه</div><div class="action">🌾 ذخیره خوراک: '+fa(s.food)+' واحد</div><div class="action">📈 درآمد پایه سالانه بر اساس جمعیت و بازار محاسبه می‌شود.</div>'+btn("گذراندن سال و دریافت درآمد","درآمد و هزینه‌ها محاسبه می‌شوند","closeSheet();advance()",true);
 openSheet("دارایی و خزانه",html)
 }else if(tab==="lands"){
-let html=defs.map(d=>{let n=s.buildings[d[0]],cost=d[3]*(n+1);return btn(d[1]+" • سطح "+fa(n),d[2]+" | هزینه: "+fa(cost)+" سکه","upgrade('"+d[0]+"',"+d[3]+")",false,s.gold<cost)}).join("");
+let html=btn("🗺 مدیریت استان‌ها","جمعیت، وفاداری و منابع هر استان","openProvinces()")+defs.map(d=>{let n=s.buildings[d[0]],cost=d[3]*(n+1);return btn(d[1]+" • سطح "+fa(n),d[2]+" | هزینه: "+fa(cost)+" سکه","upgrade('"+d[0]+"',"+d[3]+")",false,s.gold<cost)}).join("");
 openSheet("سرزمین و سازندگی",html)
 }else if(tab==="activities"){
-let html=btn("🔬 پژوهش فناوری","کشاورزی، بازرگانی و معماری","openResearch()")+btn("⚖️ تغییر سیاست حکومت","متعادل، تجارت یا رفاه","openPolicies()")+btn("📖 سال‌نامه کامل","مرور رویدادهای تمدن","openChronicle()")+btn("💾 ذخیره پیشرفت","ذخیره روی همین دستگاه","saveNow()");
+let html=btn("📜 رویدادهای سرنوشت‌ساز","تصمیم‌هایی که مسیر تاریخ را تغییر می‌دهند","openChronicle()")+btn("🗺 استان‌ها و فرمانداران","مدیریت سه استان و وفاداری مردم","openProvinces()")+btn("🎯 مأموریت‌ها و افتخارات","هدف‌های بلندمدت و پاداش سکه","openQuests()")+btn("👑 هویت فرمانروا","تغییر نام پادشاه","renameRuler()")+btn("🔬 پژوهش فناوری","کشاورزی، بازرگانی و معماری","openResearch()")+btn("⚖️ تغییر سیاست حکومت","متعادل، تجارت یا رفاه","openPolicies()")+btn("📖 سال‌نامه کامل","مرور رویدادهای تمدن","openChronicle()")+btn("💾 ذخیره پیشرفت","ذخیره روی همین دستگاه","saveNow()");
 openSheet("فعالیت‌ها",html)
 }else{
 let html=btn("ادامه فرمانروایی","بازگشت به صفحه اصلی","closeSheet()")+btn("آغاز دوباره تمدن","پاک کردن ذخیره فعلی و شروع از ابتدا","resetGame()");
@@ -77,8 +83,47 @@ if(s.food>=s.people*2){s.food-=s.people*2;s.people+=Math.max(1,b.house*3);s.happ
 if(s.policy==="رفاه"){s.happiness=Math.min(100,s.happiness+4);s.gold-=35;log("هزینه‌های رفاهی حکومت رضایت مردم را افزایش داد.","good")}
 if(oldYear%3===0){s.gold+=80;s.land++;log("مرزهای تمدن گسترش یافت و یک قطعه زمین تازه به قلمرو پیوست.","special")}
 if(Math.random()<.42){let e=[["باران بهاری، برداشت محصول را تقویت کرد.","food",45],["کاروان‌های بازرگانی وارد شهر شدند و برای خزانه سود آوردند.","gold",90],["جشن مردمی رضایت مردم را افزایش داد.","happiness",5],["اندیشمندان به دستاورد علمی تازه‌ای رسیدند.","science",12]][Math.floor(Math.random()*4)];s[e[1]]=e[1]==="happiness"?Math.min(100,s[e[1]]+e[2]):s[e[1]]+e[2];log(e[0],"good")}
-s.year++;log("سال "+fa(s.year)+" آغاز شد؛ فرمانروایی وارد دوره تازه‌ای شد.","special");notice("یک سال گذشت. گزارش تازه تمدن آماده است.");render()
+s.year++;log("سال "+fa(s.year)+" آغاز شد؛ فرمانروایی وارد دوره تازه‌ای شد.","special");
+s.provinces.forEach(p=>{p.people=Math.max(5,Math.round(p.people*(s.food>0?1.025:0.99)));p.loyalty=Math.max(10,Math.min(100,p.loyalty+(s.happiness>65?1:-2)))});
+notice("یک سال گذشت. رویدادهای تازه در انتظار تصمیم تو هستند.");render();
+if(Math.random()<.72)presentEvent();
 }
+
+const storyEvents=[
+{title:"خشکسالی در دشت‌های پارس",body:"باران کمتر از همیشه باریده است. کشاورزان از کاهش محصول خبر می‌دهند و مردم نگران ذخیره خوراک هستند.",choices:[["آزادسازی ذخایر شاهی","food",110,"مردم از کمک شاهانه خشنود شدند.",8],["ساخت آب‌انبار و قنات","gold",-130,"هزینه سنگین بود، اما زیرساختی ماندگار ساخته شد.",5],["جیره‌بندی خوراک","happiness",-9,"ذخایر حفظ شد، اما نارضایتی بالا رفت.",35]]},
+{title:"پیشنهاد کاروان‌های بازرگانی",body:"کاروانی دوردست با کالاهای کمیاب به مرز رسیده و خواهان پیمان تجاری است.",choices:[["پذیرش پیمان","gold",170,"بازرگانان سود خوبی به خزانه رساندند.",4],["گرفتن مالیات سنگین","gold",240,"درآمد فوری بیشتر شد، اما بازرگانان دلخور شدند.",-5],["پذیرایی و بستن پیمان دوستانه","happiness",7,"اعتبار پارس در میان بازرگانان افزایش یافت.",-35]]},
+{title:"درخواست بزرگان شهر",body:"بزرگان خواهان ساخت مدرسه‌ای برای آموزش دبیران و دانشمندان هستند.",choices:[["پشتیبانی از آموزش","science",35,"مدرسه تازه، دانش و خرد را در سرزمین گسترش داد.",-100],["به تعویق انداختن طرح","gold",35,"هزینه‌ای پرداخت نشد، اما مردم منتظر ماندند.",-0],["ساخت مدرسه با کمک مردم","happiness",5,"مردم در ساخت مدرسه مشارکت کردند.",-45]]},
+{title:"جشن برداشت محصول",body:"برداشت امسال بهتر از پیش‌بینی بوده و مردم خواهان جشنی همگانی هستند.",choices:[["برگزاری جشن بزرگ","happiness",9,"جشن همگانی شادی و همبستگی آفرید.",-65],["فروش بخشی از محصول","gold",130,"فروش محصول درآمد خزانه را بالا برد.",-0],["ذخیره برای زمستان","food",100,"انبارهای غله برای روزهای سخت پرتر شدند.",-0]]},
+{title:"اختلاف در یکی از استان‌ها",body:"فرماندار استان ماد درباره سهم مالیات اعتراض کرده است. باید راهی برای آرام کردن او پیدا کنی.",choices:[["گفت‌وگو و مصالحه","happiness",5,"گفت‌وگو اختلاف را آرام کرد و اعتماد بازگشت.",-45],["اعطای خودمختاری بیشتر","gold",-55,"استان اختیار بیشتری گرفت و وفاداری آن بالا رفت.",-0],["اصرار بر فرمان شاهی","happiness",-7,"فرمان اجرا شد، اما دلخوری باقی ماند.",20]]},
+{title:"کشف رگه‌های آهن",body:"معدن‌کاران در نزدیکی کوهستان به رگه‌ای تازه از آهن رسیده‌اند. سرمایه‌گذاری می‌تواند سودآور باشد.",choices:[["سرمایه‌گذاری در معدن","gold",-90,"معدن تازه به رونق صنعت کمک کرد و دانش فنی افزایش یافت.",0],["واگذاری به بازرگانان","gold",125,"واگذاری امتیاز معدن درآمد فوری ایجاد کرد.",0],["ثبت کشف در کتابخانه","science",28,"دانشمندان درباره معدن و فلزکاری پژوهش کردند.",0]]}
+];
+function presentEvent(){
+const ev=storyEvents[Math.floor(Math.random()*storyEvents.length)];s.eventCount++;
+const choices=ev.choices.map((c,i)=>btn(c[0],"", "resolveEvent("+i+")",i===0)).join("");
+s.pendingEvent=storyEvents.indexOf(ev);
+openSheet("رویداد سال "+fa(s.year),'<div class="eventintro"><b>📯 '+ev.title+'</b><br>'+ev.body+'</div><p style="font-size:12px;color:#6d8496">تصمیم تو پیامد مستقیمی بر خزانه، مردم یا دانش تمدن خواهد داشت.</p>'+choices);
+}
+function resolveEvent(i){
+const ev=storyEvents[s.pendingEvent];if(!ev)return closeSheet();const c=ev.choices[i];const key=c[1],amount=c[2];
+if(key==="happiness")s.happiness=Math.max(0,Math.min(100,s.happiness+amount));
+else s[key]=Math.max(0,s[key]+amount);
+if(c[4]){s.gold=Math.max(0,s.gold+c[4])}
+log("رویداد «"+ev.title+"»: "+c[3],"special");delete s.pendingEvent;notice("تصمیم تو ثبت شد؛ تاریخ پارس با انتخاب تو پیش می‌رود.");render();closeSheet();
+}
+function openProvinces(){
+let body='<div class="eventintro">🗺 سرزمین پارس از استان‌هایی با منابع و ویژگی‌های گوناگون تشکیل شده است. وفاداری استان‌ها با رفتار حکومت تغییر می‌کند.</div>';
+body+=s.provinces.map((p,i)=>'<div class="province"><b>🏞 '+p.name+'</b><p>جمعیت: '+fa(p.people)+' نفر　 •　 وفاداری: '+fa(p.loyalty)+'٪</p><p>منبع بومی: '+p.resource+'　 •　 سطح توسعه: '+fa(p.level)+'</p>'+btn("توسعه استان","هزینه: "+fa(100*p.level)+" سکه","developProvince("+i+")",false,s.gold<100*p.level)+'</div>').join("");
+body+=btn("بازگشت","", "openTab('activities')");openSheet("استان‌های شاهنشاهی",body);
+}
+function developProvince(i){const p=s.provinces[i],cost=100*p.level;if(s.gold<cost)return;s.gold-=cost;p.level++;p.loyalty=Math.min(100,p.loyalty+4);s.land++;log("استان "+p.name+" توسعه یافت؛ راه‌ها و آبادی‌های تازه ساخته شدند.","good");render();openProvinces()}
+function openQuests(){
+const q=[["نخستین گام","به سال پنجم فرمانروایی برس",s.year>=5,120],["خزانه نیرومند","ذخیره ۲۰۰۰ سکه در خزانه",s.gold>=2000,180],["سرزمین آباد","جمعیت را به ۲۵۰ نفر برسان",s.people>=250,220],["خانه دانش","دانش خود را به ۸۰ برسان",s.science>=80,200],["معمار پارس","سطح مجموع ساختمان‌ها را به ۸ برسان",Object.values(s.buildings).reduce((a,b)=>a+b,0)>=8,180]];
+openSheet("مأموریت‌ها و افتخارات",q.map((x,i)=>{const claimed=s.questsClaimed.includes(i);return '<div class="quest '+(x[2]?"done":"")+'"><b>'+(x[2]?"🏅 ":"🎯 ")+x[0]+'</b><p style="font-size:12px;color:#70879a">'+x[1]+'</p>'+btn(claimed?"پاداش دریافت شده":x[2]?"دریافت "+fa(x[3])+" سکه":"در حال پیشرفت","", "claimQuest("+i+")",x[2]&&!claimed,!x[2]||claimed)+'</div>'}).join(""));
+}
+function claimQuest(i){const q=[120,180,220,200,180];if(s.questsClaimed.includes(i))return;s.questsClaimed.push(i);s.gold+=q[i];log("مأموریت شماره "+fa(i+1)+" تکمیل شد و پاداش دریافت کردی.","good");render();openQuests()}
+function renameRuler(){openSheet("نام فرمانروا",'<div class="eventintro">نامی برای فرمانروای تمدن پارس انتخاب کن.</div><input id="rulerInput" maxlength="24" value="'+s.ruler+'" style="width:100%;padding:13px;border:1px solid #b9ccda;border-radius:10px;font:15px Tahoma;direction:rtl"><button class="action primary" onclick="saveRuler()">ثبت نام فرمانروا</button>')}
+function saveRuler(){const v=document.getElementById("rulerInput").value.trim();if(!v)return;s.ruler=v;log("فرمانروای تازه با نام "+v+" در سال‌نامه ثبت شد.","special");render();closeSheet()}
+
 function openChronicle(){openSheet("سال‌نامه تمدن",s.history.slice().reverse().map(e=>{if(typeof e==="string")e={text:e,year:s.year};return '<div class="entry"><span class="yeartag">سال '+fa(e.year||1)+'</span>'+e.text+'</div>'}).join(""))}
 function saveNow(){save();notice("پیشرفت بازی ذخیره شد.");closeSheet()}
 function resetGame(){if(!confirm("تمام پیشرفت این ذخیره پاک و تمدن از ابتدا آغاز شود؟"))return;s=fresh();notice("تمدن تازه‌ای آغاز شد.");render();closeSheet()}
