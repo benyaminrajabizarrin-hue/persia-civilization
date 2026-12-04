@@ -24,7 +24,7 @@ jobs:
           packages: platform-tools
 
       - name: نصب پلتفرم و ابزارهای ساخت اندروید
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "platforms;android-35" "build-tools;35.0.0"
 
       - name: دریافت موتور Godot 4.3
         run: |
@@ -62,7 +62,10 @@ jobs:
       - name: ساخت APK آزمایشی
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "اندروید" build/tamaddon-pars.apk
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" \\
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey" \\
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android" \\
+          godot --headless --verbose --path . --export-debug "اندروید" build/tamaddon-pars.apk
           test -s build/tamaddon-pars.apk
 
       - name: انتشار فایل APK برای دانلود
