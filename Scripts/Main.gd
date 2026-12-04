@@ -32,7 +32,12 @@ func _default_data() -> Dictionary:
 		"provinces": [
 			{"name":"پارس","people":65,"loyalty":84,"resource":"غله","level":1},
 			{"name":"ماد","people":35,"loyalty":74,"resource":"آهن","level":1},
-			{"name":"خوزستان","people":20,"loyalty":68,"resource":"خرما","level":1}
+			{"name":"خوزستان","people":20,"loyalty":68,"resource":"خرما","level":1},
+			{"name":"کرمان","people":16,"loyalty":70,"resource":"مس","level":1},
+			{"name":"پارت","people":22,"loyalty":66,"resource":"اسب","level":1},
+			{"name":"باختر","people":18,"loyalty":64,"resource":"سنگ لاجورد","level":1},
+			{"name":"سغد","people":14,"loyalty":62,"resource":"ابریشم","level":1},
+			{"name":"ارمنستان","people":12,"loyalty":60,"resource":"چوب","level":1}
 		],
 		"advisors": [
 			{"name":"بزرگمهر","role":"وزیر خرد","skill":8,"loyalty":78},
@@ -652,6 +657,14 @@ func _advance_year() -> void:
 	if data.unlocked_tech.has("medicine"): data.people += 2
 	data.age += 1
 	data.reign += 1
+	for member in data.family:
+		if member is Dictionary and member.has("age"):
+			member.age = int(member.age) + 1
+	if randi_range(1, 100) <= 8 and data.family.size() < 12:
+		var family_names := ["آرتمیس","خشایار","ماندانا","آرتابان","پریسا","مهرداد"]
+		var newborn: String = family_names[randi_range(0, family_names.size() - 1)]
+		data.family.append({"name": newborn, "role": "عضو تازه خاندان", "age": 0, "parent": data.king})
+		_log("عضو تازه‌ای به خاندان سلطنتی افزوده شد: %s." % newborn)
 	if data.food < 0:
 		data.food = 0
 		data.happiness = maxi(0, data.happiness - 10)
