@@ -39,7 +39,10 @@ func _default_data() -> Dictionary:
 			{"name":"مهرنوش","role":"وزیر خزانه","skill":9,"loyalty":72},
 			{"name":"اردوان","role":"فرماندار کل","skill":7,"loyalty":68}
 		],
-		"history": ["سال نخست: تاج‌گذاری و آغاز فرمانروایی آریامهر."]
+		"history": ["سال نخست: تاج‌گذاری و آغاز فرمانروایی آریامهر."],
+		"ruler": {"name":"آریامهر","hair":"مشکی","hair_style":"موج‌دار","clothes":"شنل شاهنشاهی","appearance_age":28},
+		"family": [{"name":"آریامهر","role":"پادشاه","age":28,"parent":"—"},{"name":"اردشیر","role":"وارث","age":12,"parent":"آریامهر"},{"name":"آتوسا","role":"خواهر","age":24,"parent":"—"},{"name":"داریوش بزرگ","role":"نیای دودمان","age":65,"parent":"—"}],
+		"friends": ["فرماندار پارس","دانشمند دربار"], "rivals": ["مدعی تاج‌وتخت"], "alliances": ["پیمان دوستی با بابل"]
 	}
 
 func _load_game() -> void:
@@ -65,6 +68,11 @@ func _normalize_data() -> void:
 	for key in defaults.factions:
 		if not data.factions.has(key):
 			data.factions[key] = defaults.factions[key]
+	if not (data.ruler is Dictionary): data.ruler = defaults.ruler.duplicate(true)
+	if not (data.family is Array): data.family = defaults.family.duplicate(true)
+	if not (data.friends is Array): data.friends = defaults.friends.duplicate(true)
+	if not (data.rivals is Array): data.rivals = defaults.rivals.duplicate(true)
+	if not (data.alliances is Array): data.alliances = defaults.alliances.duplicate(true)
 	for key in defaults:
 		if data[key] is Dictionary and defaults[key] is Dictionary:
 			for nested_key in defaults[key]:
@@ -114,6 +122,8 @@ func _build_ui() -> void:
 		"دیپلماسی": _page_diplomacy()
 		"استان‌ها": _page_provinces()
 		"دربار": _page_court()
+		"شخصیت": _page_character()
+		"خاندان": _page_family()
 		"سال‌نامه": _page_history()
 	if notice != "":
 		_label(notice, 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
@@ -147,7 +157,7 @@ func _navigation() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	body.add_child(row)
-	for page in ["حکومت", "نقشه", "اقتصاد", "شهرها", "فناوری", "دیپلماسی", "استان‌ها", "دربار", "سال‌نامه"]:
+	for page in ["حکومت", "شخصیت", "نقشه", "خاندان", "اقتصاد", "شهرها", "فناوری", "دیپلماسی", "استان‌ها", "دربار", "سال‌نامه"]:
 		var button := Button.new()
 		button.text = page
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -229,6 +239,102 @@ func _page_history() -> void:
 		_panel_end()
 
 
+
+func _page_character() -> void:
+	_section("شناسنامه فرمانروا")
+	_text("شخصیت اصلی بازی، چهره و هویت مستقل دارد. انتخاب‌ها فقط ظاهر و مشخصات نمایشی را تغییر می‌دهند و ذخیره می‌شوند.")
+	_panel_start()
+	_label("👑  %s" % data.ruler.name, 24, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("سن واقعی: %d سال" % data.age, 15, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("مو: %s  •  مدل مو: %s" % [data.ruler.hair, data.ruler.hair_style], 14, MUTED)
+	_label("پوشش: %s" % data.ruler.clothes, 14, MUTED)
+	_panel_end()
+	_section("سفارشی‌سازی شخصیت")
+	_action("تغییر نام فرمانروا", "نام را از میان گزینه‌های پیشنهادی انتخاب کنید", _cycle_ruler_name)
+	_action("تغییر رنگ مو", "مشکی، قهوه‌ای، خرمایی یا نقره‌ای", _cycle_hair)
+	_action("تغییر مدل مو", "کوتاه، موج‌دار، بلند یا بافته", _cycle_hair_style)
+	_action("تغییر پوشش", "شنل شاهنشاهی، لباس رسمی یا زره تشریفاتی", _cycle_clothes)
+	_action("تغییر سن نمایشی", "سن شخصیت در شناسنامه و سال‌نامه تغییر می‌کند", _age_ruler)
+	_section("ویژگی‌های فرمانروا")
+	_meter("اعتبار و شکوه", mini(100, data.prestige))
+	_meter("دانش و خرد", mini(100, data.science))
+	_meter("محبوبیت", data.happiness)
+
+func _cycle_ruler_name() -> void:
+	var names := ["آریامهر","اردشیر","آرمان","کوروش","داریوش","بهرام"]
+	var idx := names.find(data.ruler.name)
+	data.ruler.name = names[(idx + 1) % names.size()]
+	data.king = data.ruler.name
+	_log("نام فرمانروا به %s تغییر یافت." % data.king)
+	_refresh()
+
+func _cycle_hair() -> void:
+	var choices := ["مشکی","قهوه‌ای","خرمایی","نقره‌ای"]
+	data.ruler.hair = choices[(choices.find(data.ruler.hair) + 1) % choices.size()]
+	_refresh()
+
+func _cycle_hair_style() -> void:
+	var choices := ["کوتاه","موج‌دار","بلند","بافته"]
+	data.ruler.hair_style = choices[(choices.find(data.ruler.hair_style) + 1) % choices.size()]
+	_refresh()
+
+func _cycle_clothes() -> void:
+	var choices := ["شنل شاهنشاهی","لباس رسمی","زره تشریفاتی","جامه درباری"]
+	data.ruler.clothes = choices[(choices.find(data.ruler.clothes) + 1) % choices.size()]
+	_refresh()
+
+func _age_ruler() -> void:
+	data.age = mini(74, data.age + 1)
+	data.ruler.appearance_age = data.age
+	_log("سن فرمانروا یک سال افزایش یافت.")
+	_refresh()
+
+func _page_family() -> void:
+	_section("درخت خاندان و دودمان")
+	_text("شجره‌نامه، نسبت اعضای خاندان و جانشینی را دنبال کنید. این بخش برای ثبت تاریخ دودمان و پیوندهای سیاسی طراحی شده است.")
+	_panel_start()
+	_label("          👑  %s" % data.king, 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("                 │", 20, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("       ┌────────┴────────┐", 16, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("   وارث: %s       نیای دودمان" % data.heir, 16, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_panel_end()
+	for member in data.family:
+		_panel_start()
+		_label("%s  •  %s" % [member.name, member.role], 17, GOLD)
+		_label("سن: %d  |  نسبت ثبت‌شده: %s" % [member.age, member.parent], 13, MUTED)
+		_panel_end()
+	_section("پیوندهای خاندان")
+	_action("ثبت عضو تازه خاندان", "افزودن یک شخصیت تاریخی به شجره‌نامه", _add_family_member)
+	_action("تعیین وارث بعدی", "تغییر جانشین رسمی دودمان", _cycle_heir)
+	_section("روابط اجتماعی")
+	_label("دوستان و همراهان", 17, GOLD)
+	for friend in data.friends: _label("✦  " + str(friend), 13, TEXT)
+	_label("رقبا و مدعیان", 17, GOLD)
+	for rival in data.rivals: _label("◆  " + str(rival), 13, TEXT)
+	_label("پیوندهای سیاسی خاندان", 17, GOLD)
+	for alliance in data.alliances: _label("◇  " + str(alliance), 13, TEXT)
+
+func _add_family_member() -> void:
+	if data.family.size() >= 12:
+		notice = "ظرفیت شجره‌نامه این نسخه تکمیل شده است."
+		_build_ui()
+		return
+	var names := ["ماندانا","آرتمیس","خشایار","آرتابان","پریسا","فرهاد","رکسانا","مهرداد"]
+	var name: String = names[(data.family.size() - 4) % names.size()]
+	data.family.append({"name":name,"role":"عضو خاندان","age":randi_range(16,45),"parent":data.king})
+	_log("شخصیت %s به شجره‌نامه افزوده شد." % name)
+	_refresh()
+
+func _cycle_heir() -> void:
+	var candidates: Array = []
+	for member in data.family:
+		if member.name != data.king: candidates.append(member.name)
+	if candidates.is_empty(): return
+	var idx := candidates.find(data.heir)
+	data.heir = candidates[(idx + 1) % candidates.size()]
+	_log("%s به عنوان وارث رسمی معرفی شد." % data.heir)
+	_refresh()
+
 func _page_map() -> void:
 	_section("نقشه قلمرو شاهنشاهی")
 	_text("قلمرو خود را از نمای فرماندهی ببینید. هر نشان یک استان است؛ با انتخاب آن می‌توانید وضعیت و توسعه‌اش را مدیریت کنید.")
@@ -242,7 +348,7 @@ func _page_map() -> void:
 	map_col.add_theme_constant_override("separation", 8)
 	map_panel.add_child(map_col)
 	var title := Label.new()
-	title.text = "فلات ایران  •  قلمرو سال %d" % data.year
+	title.text = "نقشه شاهنشاهی پارس  •  سال %d" % data.year
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_color_override("font_color", GOLD)
 	title.add_theme_font_size_override("font_size", 19)
