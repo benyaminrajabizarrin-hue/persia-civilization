@@ -224,6 +224,174 @@ func _page_history() -> void:
 		_label(str(data.history[i]), 13, TEXT)
 		_panel_end()
 
+
+func _page_map() -> void:
+	_section("نقشه قلمرو شاهنشاهی")
+	_text("قلمرو خود را از نمای فرماندهی ببینید. هر نشان یک استان است؛ با انتخاب آن می‌توانید وضعیت و توسعه‌اش را مدیریت کنید.")
+	var map_panel := PanelContainer.new()
+	var map_style := StyleBoxFlat.new()
+	map_style.bg_color = Color("#142b36")
+	map_style.set_corner_radius_all(16)
+	map_panel.add_theme_stylebox_override("panel", map_style)
+	body.add_child(map_panel)
+	var map_col := VBoxContainer.new()
+	map_col.add_theme_constant_override("separation", 8)
+	map_panel.add_child(map_col)
+	var title := Label.new()
+	title.text = "فلات ایران  •  قلمرو سال %d" % data.year
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", GOLD)
+	title.add_theme_font_size_override("font_size", 19)
+	map_col.add_child(title)
+	var map_grid := GridContainer.new()
+	map_grid.columns = 2
+	map_grid.add_theme_constant_override("h_separation", 8)
+	map_grid.add_theme_constant_override("v_separation", 8)
+	map_col.add_child(map_grid)
+	for i in range(data.provinces.size()):
+		var p: Dictionary = data.provinces[i]
+		var b := Button.new()
+		b.text = "✦  %s\nوفاداری %d٪  •  سطح %d" % [p.name, p.loyalty, p.level]
+		b.custom_minimum_size = Vector2(0, 76)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_color_override("font_color", TEXT)
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color("#315b50") if p.loyalty >= 70 else Color("#72513a") if p.loyalty >= 45 else Color("#713d42")
+		st.set_corner_radius_all(10)
+		b.add_theme_stylebox_override("normal", st)
+		b.pressed.connect(func(): _select_province(i))
+		map_grid.add_child(b)
+	_label("مرزهای شاهنشاهی: %d استان  •  وسعت: %d ناحیه" % [data.provinces.size(), data.land], 13, MUTED)
+	_action("دیدار با فرمانداران", "تقویت وفاداری همه استان‌ها", _meet_governors)
+
+func _select_province(index: int) -> void:
+	if index < 0 or index >= data.provinces.size(): return
+	var p: Dictionary = data.provinces[index]
+	notice = "%s | جمعیت %d هزار | منبع %s | وفاداری %d٪ | سطح %d" % [p.name, p.people, p.resource, p.loyalty, p.level]
+	_build_ui()
+
+func _page_cities() -> void:
+	_section("شهرهای شاهنشاهی")
+	_text("شهرها مراکز جمعیت، فرهنگ و درآمد هستند. ارتقای هر شهر ظرفیت اقتصادی و اعتبار تمدن را افزایش می‌دهد.")
+	for i in range(data.cities.size()):
+		var city: Dictionary = data.cities[i]
+		_panel_start()
+		_label("🏛  %s" % city.name, 18, GOLD)
+		_label("سطح شهر: %d  •  جمعیت: %d هزار" % [city.level, city.population], 13, TEXT)
+		_button("گسترش شهر ـ %d سکه" % (250 * city.level), func(): _upgrade_city(i), PANEL_LIGHT)
+		_panel_end()
+	_action("بنیان‌گذاری شهر تازه ـ ۶۰۰ سکه", "ایجاد مرکز جمعیتی تازه در قلمرو", _found_city)
+
+func _upgrade_city(index: int) -> void:
+	if index < 0 or index >= data.cities.size(): return
+	var city: Dictionary = data.cities[index]
+	var cost := 250 * city.level
+	if _spend(cost):
+		city.level += 1
+		city.population += 8
+		data.culture += 3
+		data.prestige += 2
+		_log("شهر %s به سطح %d رسید." % [city.name, city.level])
+	_refresh()
+
+func _found_city() -> void:
+	if data.cities.size() >= 8:
+		notice = "ظرفیت این نسخه برای شهرهای جدید تکمیل شده است."
+		_build_ui()
+		return
+	if _spend(600):
+		var names := ["ری", "گرگان", "کرمان", "نیشابور", "یزد", "همدان", "کرمانشاه"]
+		var city_name: String = names[(data.cities.size() - 3) % names.size()]
+		data.cities.append({"name":city_name,"level":1,"population":8})
+		data.prestige += 4
+		_log("شهر تازه %s بنیان‌گذاری شد." % city_name)
+	_refresh()
+
+func _page_technology() -> void:
+	_section("دانشگاه شاهنشاهی")
+	_text("با تولید دانش، فناوری‌های تازه را کشف کنید. هر فناوری اثر دائمی بر اقتصاد، رفاه یا اداره قلمرو دارد.")
+	_stat_line("دانش ذخیره‌شده", "%d" % data.science)
+	var techs: Array = [
+		{"id":"irrigation","name":"مهندسی آب و قنات","cost":35,"desc":"افزایش تولید غذا و تاب‌آوری کشاورزی","effect":"food"},
+		{"id":"accounting","name":"دیوان‌سالاری و حسابداری","cost":50,"desc":"افزایش درآمد مالیاتی و کارایی خزانه","effect":"gold"},
+		{"id":"medicine","name":"دانش پزشکی","cost":65,"desc":"افزایش رشد جمعیت و رضایت عمومی","effect":"people"},
+		{"id":"architecture","name":"معماری سنگی","cost":80,"desc":"افزایش شکوه شهرها و فرهنگ","effect":"culture"},
+		{"id":"astronomy","name":"ستاره‌شناسی","cost":100,"desc":"افزایش اعتبار علمی و دیپلماتیک","effect":"prestige"}
+	]
+	for tech in techs:
+		var unlocked: bool = data.unlocked_tech.has(tech.id)
+		_panel_start()
+		_label(("✓  " if unlocked else "◇  ") + tech.name, 17, GOLD if unlocked else TEXT)
+		_label(tech.desc, 12, MUTED)
+		if unlocked:
+			_label("این فناوری کشف شده است.", 12, Color("#8bd6a7"))
+		else:
+			_button("پژوهش ـ %d دانش" % tech.cost, func(): _research_tech(tech), PANEL_LIGHT)
+		_panel_end()
+
+func _research_tech(tech: Dictionary) -> void:
+	if data.unlocked_tech.has(tech.id): return
+	if data.science < tech.cost:
+		notice = "دانش کافی برای این پژوهش ندارید."
+		_build_ui()
+		return
+	data.science -= tech.cost
+	data.unlocked_tech.append(tech.id)
+	match tech.effect:
+		"food": data.buildings.aqueduct += 1
+		"gold": data.tax_rate = maxi(4, data.tax_rate - 1); data.prestige += 3
+		"people": data.happiness = mini(100, data.happiness + 8); data.people += 10
+		"culture": data.culture += 20; data.prestige += 8
+		"prestige": data.prestige += 15; data.relations["بابل"] = mini(100, data.relations["بابل"] + 8)
+	_log("فناوری «%s» کشف شد." % tech.name)
+	_refresh()
+
+func _page_diplomacy() -> void:
+	_section("تالار روابط خارجی")
+	_text("با همسایگان پیمان ببندید، تجارت کنید و اعتبار شاهنشاهی را افزایش دهید. تصمیم‌ها بر رابطه و خزانه اثر می‌گذارند.")
+	for realm in data.relations.keys():
+		_panel_start()
+		var relation: int = int(data.relations[realm])
+		_label("🌐  %s" % realm, 17, GOLD)
+		_meter("اعتبار رابطه", relation)
+		_button("ارسال هیئت دوستی ـ ۹۰ سکه", func(): _diplomatic_action(realm, "friend"), PANEL_LIGHT)
+		_button("پیشنهاد پیمان تجاری ـ ۱۲۰ سکه", func(): _diplomatic_action(realm, "trade"), PANEL_LIGHT)
+		_panel_end()
+	_section("گزارش دیپلماسی")
+	for i in range(data.diplomacy_log.size() - 1, maxi(-1, data.diplomacy_log.size() - 5), -1):
+		_label("• " + str(data.diplomacy_log[i]), 12, MUTED)
+
+func _diplomatic_action(realm: String, kind: String) -> void:
+	var cost := 90 if kind == "friend" else 120
+	if not _spend(cost):
+		notice = "خزانه برای اعزام هیئت کافی نیست."
+		_build_ui()
+		return
+	if kind == "friend":
+		data.relations[realm] = mini(100, data.relations[realm] + randi_range(8, 14))
+		data.prestige += 2
+		_add_diplomacy_log("هیئت دوستی به %s اعزام شد." % realm)
+	else:
+		var chance := int(data.relations[realm]) + randi_range(0, 35)
+		if chance >= 65:
+			data.relations[realm] = mini(100, data.relations[realm] + 12)
+			data.gold += 100
+			_add_diplomacy_log("پیمان تجاری با %s امضا شد؛ درآمد بازرگانی دریافت شد." % realm)
+		else:
+			data.relations[realm] = maxi(0, data.relations[realm] - 4)
+			_add_diplomacy_log("مذاکرات تجاری با %s به نتیجه نرسید." % realm)
+	_refresh()
+
+func _add_diplomacy_log(message: String) -> void:
+	data.diplomacy_log.append("سال %d: %s" % [data.year, message])
+	if data.diplomacy_log.size() > 40: data.diplomacy_log.pop_front()
+
+func _stat_line(title: String, value: String) -> void:
+	_panel_start()
+	_label(title + ": " + value, 15, GOLD)
+	_panel_end()
+
 func _advance_year() -> void:
 	var buildings: Dictionary = data.buildings
 	var tax_income := int(data.people * data.tax_rate * 0.075)
