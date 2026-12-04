@@ -16,6 +16,8 @@ jobs:
           java-version: '17'
       - name: نصب ابزارهای اندروید
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: دریافت موتور و قالب‌های خروجی گودو
         run: |
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
