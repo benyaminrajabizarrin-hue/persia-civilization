@@ -200,7 +200,7 @@ func _header_card() -> void:
 	profile.text = "ویرایش پروفایل و ظاهر شخصیت  ✎"
 	profile.custom_minimum_size.y = 42
 	profile.add_theme_color_override("font_color", Color("#ffffff"))
-	profile.add_theme_color_override("font_size", 13)
+	profile.add_theme_font_size_override("font_size", 13)
 	var profile_style := StyleBoxFlat.new()
 	profile_style.bg_color = GOLD
 	profile_style.set_corner_radius_all(11)
