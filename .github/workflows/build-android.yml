@@ -60,11 +60,13 @@ jobs:
           godot --headless --editor --path . --quit
 
       - name: ساخت APK آزمایشی
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" \\
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey" \\
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android" \\
+          cp "$HOME/.android/debug.keystore" "${{ runner.temp }}/debug.keystore"
           godot --headless --verbose --path . --export-debug "اندروید" build/tamaddon-pars.apk
           test -s build/tamaddon-pars.apk
 
