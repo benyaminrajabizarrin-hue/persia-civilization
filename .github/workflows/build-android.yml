@@ -54,6 +54,17 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
+      - name: راه‌اندازی ADB و بررسی ابزارهای اندروید
+        run: |
+          adb start-server
+          adb version
+          java -version
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -d "$ANDROID_HOME/platforms/android-34"
+          test -d "$ANDROID_HOME/build-tools/34.0.0"
+          test -f "$HOME/.android/debug.keystore"
+          echo "Android SDK, ADB, Java and debug keystore are present."
+
       - name: بررسی نسخه و واردسازی پروژه
         run: |
           godot --version
