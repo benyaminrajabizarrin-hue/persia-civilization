@@ -278,7 +278,11 @@ func _page_character() -> void:
 	_section("پروفایل شخصیت")
 	_text("این شخصیت، قهرمان داستان توست. هویت، ظاهر و ویژگی‌هایش را انتخاب کن؛ همه تغییرات در بازی ذخیره می‌شوند.")
 	_panel_start()
-	_label(str(data.ruler.get("emblem", "👑")), 52, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	var portrait = preload("res://Scripts/CharacterPortrait.gd").new()
+	portrait.appearance = data.ruler.duplicate(true)
+	portrait.custom_minimum_size = Vector2(0, 190)
+	portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_current_card.add_child(portrait)
 	_label(str(data.ruler.get("name", data.king)), 25, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	_label("فرمانروای دودمان پارس  •  %d ساله" % data.age, 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	_label("ویژگی: %s  |  پوشش: %s" % [str(data.ruler.get("trait", "خردمند")), str(data.ruler.get("clothes", "شنل شاهنشاهی"))], 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
