@@ -1,13 +1,18 @@
 extends Control
+
 const SAVE_PATH := "user://تمدن_پارس_ذخیره.json"
 const GOLD := Color("#d6ad61")
 const PANEL := Color("#182337")
 const PANEL_LIGHT := Color("#263955")
 const BG := Color("#0c1422")
 const MUTED := Color("#aab7c9")
+const TEXT := Color("#f3ead8")
+
 var data: Dictionary = {}
 var body: VBoxContainer
+var active_page := "حکومت"
 var notice := ""
+var event_window: Window
 
 func _ready() -> void:
 	randomize()
@@ -15,17 +20,51 @@ func _ready() -> void:
 	_build_ui()
 
 func _default_data() -> Dictionary:
-	return {"year":1,"gold":1200,"people":120,"food":260,"happiness":72,"science":0,"level":1,"land":3,"buildings":{"farm":1,"house":1,"market":0,"library":0,"barracks":0},"research":[],"policy":"متعادل","history":["نخستین آبادی تمدن پارس بنا شد."]}
+	return {
+		"year": 1, "gold": 1500, "people": 120, "food": 360,
+		"happiness": 72, "science": 0, "level": 1, "land": 3,
+		"tax_rate": 10, "stability": 76, "prestige": 10, "age": 28,
+		"reign": 1, "king": "آریامهر", "heir": "اردشیر",
+		"army": 40, "policy": "متعادل",
+		"buildings": {"farm": 2, "house": 1, "market": 1, "library": 0, "barracks": 0, "aqueduct": 0},
+		"research": [],
+		"factions": {"کشاورزان": 70, "بازرگانان": 66, "دانشمندان": 55, "مردم": 72, "اشراف": 61},
+		"provinces": [
+			{"name":"پارس","people":65,"loyalty":84,"resource":"غله","level":1},
+			{"name":"ماد","people":35,"loyalty":74,"resource":"آهن","level":1},
+			{"name":"خوزستان","people":20,"loyalty":68,"resource":"خرما","level":1}
+		],
+		"advisors": [
+			{"name":"بزرگمهر","role":"وزیر خرد","skill":8,"loyalty":78},
+			{"name":"مهرنوش","role":"وزیر خزانه","skill":9,"loyalty":72},
+			{"name":"اردوان","role":"فرماندار کل","skill":7,"loyalty":68}
+		],
+		"history": ["سال نخست: تاج‌گذاری و آغاز فرمانروایی آریامهر."]
+	}
 
 func _load_game() -> void:
 	if FileAccess.file_exists(SAVE_PATH):
 		var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
-		var loaded = JSON.parse_string(file.get_as_text())
-		if loaded is Dictionary:
-			data = loaded
+		if file:
+			var loaded = JSON.parse_string(file.get_as_text())
+			if loaded is Dictionary:
+				data = loaded
 	if data.is_empty():
 		data = _default_data()
+	_normalize_data()
 	_save_game()
+
+func _normalize_data() -> void:
+	var defaults := _default_data()
+	for key in defaults:
+		if not data.has(key):
+			data[key] = defaults[key]
+	for key in defaults.buildings:
+		if not data.buildings.has(key):
+			data.buildings[key] = defaults.buildings[key]
+	for key in defaults.factions:
+		if not data.factions.has(key):
+			data.factions[key] = defaults.factions[key]
 
 func _save_game() -> void:
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -42,216 +81,467 @@ func _build_ui() -> void:
 	add_child(background)
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll.offset_left = 18
-	scroll.offset_top = 18
-	scroll.offset_right = -18
-	scroll.offset_bottom = -18
+	scroll.offset_left = 14
+	scroll.offset_top = 14
+	scroll.offset_right = -14
+	scroll.offset_bottom = -14
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 12)
+	body.add_theme_constant_override("separation", 10)
+	body.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	scroll.add_child(body)
-	_label("تمدن پارس",30,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
-	_label("سرگذشت یک تمدن؛ از یک آبادی تا یک امپراتوری",14,MUTED,HORIZONTAL_ALIGNMENT_CENTER)
+	_label("تمدن پارس", 31, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("شبیه‌ساز پادشاهی و سرنوشت یک تمدن", 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_header_card()
 	_stats()
-	_section("فرمانروایی")
-	_label("سال %s  •  سطح تمدن %s  •  سرزمین‌ها: %s" % [data.year,data.level,data.land],16,GOLD)
-	_button("⏳  گذر یک سال",_advance_year,GOLD)
-	_button("💾  ذخیره بازی",_save_notice,PANEL_LIGHT)
-	_section("ساخت‌وساز")
-	_building_row("🌾 مزرعه","farm","غذای بیشتر در هر سال",180)
-	_building_row("🏠 خانه","house","ظرفیت جمعیت و رشد بیشتر",220)
-	_building_row("🏪 بازار","market","درآمد اقتصادی بیشتر",300)
-	_building_row("📚 کتابخانه","library","تولید دانش بیشتر",360)
-	_building_row("🛡 پادگان","barracks","افزایش امنیت و رضایت",420)
-	_section("پژوهش و دانش")
-	_label("دانش ذخیره‌شده: %s" % data.science,16)
-	_button("🔬 پژوهش کشاورزی — ۳۰ دانش",func(): _research("کشاورزی",30),PANEL_LIGHT)
-	_button("🔬 پژوهش بازرگانی — ۴۵ دانش",func(): _research("بازرگانی",45),PANEL_LIGHT)
-	_button("🔬 پژوهش معماری — ۶۰ دانش",func(): _research("معماری",60),PANEL_LIGHT)
-	_section("سیاست‌های حکومتی")
-	_button("سیاست اقتصادی: متعادل",func(): _set_policy("متعادل"),PANEL_LIGHT)
-	_button("سیاست اقتصادی: رونق تجارت",func(): _set_policy("تجارت"),PANEL_LIGHT)
-	_button("سیاست اقتصادی: رفاه مردم",func(): _set_policy("رفاه"),PANEL_LIGHT)
-	_section("سال‌نامه تمدن")
-	_label("سیاست کنونی: %s" % data.policy,15,GOLD)
-	for entry in data.history.slice(maxi(0,data.history.size()-5)):
-		_label("• "+str(entry),13,MUTED)
+	_navigation()
+	match active_page:
+		"حکومت": _page_government()
+		"اقتصاد": _page_economy()
+		"استان‌ها": _page_provinces()
+		"دربار": _page_court()
+		"سال‌نامه": _page_history()
 	if notice != "":
-		_label(notice,15,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
-	_button("آغاز دوباره تمدن",_reset_game,Color("#633b43"))
-	_label("نسخه نخست • کاملاً آفلاین • ذخیره روی دستگاه",12,MUTED,HORIZONTAL_ALIGNMENT_CENTER)
-	_save_game()
+		_label(notice, 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_button("ذخیره بازی", _save_notice, PANEL_LIGHT)
+	_label("نسخه توسعه ۲.۱ • آفلاین • ذخیره محلی", 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 
-func _label(value:String,size:int=17,color:Color=Color.WHITE,alignment:int=HORIZONTAL_ALIGNMENT_RIGHT)->void:
-	var label:=Label.new()
-	label.text=value
-	label.horizontal_alignment=alignment
-	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size",size)
-	label.add_theme_color_override("font_color",color)
-	label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	body.add_child(label)
+func _header_card() -> void:
+	_panel_start()
+	_label("فرمانروا: %s  |  سن: %d" % [data.king, data.age], 17, TEXT)
+	_label("سال %d فرمانروایی  •  سال سلطنتی %d  •  سطح تمدن %d" % [data.reign, data.year, data.level], 13, MUTED)
+	_panel_end()
 
-func _section(title:String)->void:
-	var line:=HSeparator.new()
-	line.add_theme_color_override("color",GOLD)
-	body.add_child(line)
-	_label(title,21,GOLD)
-
-func _button(caption:String,action:Callable,color:Color)->void:
-	var button:=Button.new()
-	button.text=caption
-	button.custom_minimum_size=Vector2(0,56)
-	button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size",16)
-	var style:=StyleBoxFlat.new()
-	style.bg_color=color
-	style.corner_radius_top_left=12
-	style.corner_radius_top_right=12
-	style.corner_radius_bottom_left=12
-	style.corner_radius_bottom_right=12
-	style.content_margin_left=12
-	style.content_margin_right=12
-	style.content_margin_top=9
-	style.content_margin_bottom=9
-	button.add_theme_stylebox_override("normal",style)
-	var hover=style.duplicate()
-	hover.bg_color=color.lightened(0.12)
-	button.add_theme_stylebox_override("hover",hover)
-	button.pressed.connect(action)
-	body.add_child(button)
-
-func _stats()->void:
-	_section("وضعیت سرزمین")
-	var grid:=GridContainer.new()
-	grid.columns=2
-	grid.add_theme_constant_override("h_separation",9)
-	grid.add_theme_constant_override("v_separation",9)
-	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+func _stats() -> void:
+	_section("وضعیت شاهنشاهی")
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(grid)
-	_stat_card(grid,"خزانه","🪙 %s سکه" % _num(data.gold))
-	_stat_card(grid,"جمعیت","👥 %s نفر" % _num(data.people))
-	_stat_card(grid,"ذخیره غذا","🌾 %s واحد" % _num(data.food))
-	_stat_card(grid,"رضایت","😊 %s از ۱۰۰" % _num(data.happiness))
-	_stat_card(grid,"دانش","📜 %s" % _num(data.science))
-	_stat_card(grid,"قلمرو","🗺 %s قطعه" % _num(data.land))
+	_stat_card(grid, "خزانه", "%s سکه" % _num(data.gold))
+	_stat_card(grid, "جمعیت", "%s نفر" % _num(data.people))
+	_stat_card(grid, "ذخیره غذا", "%s واحد" % _num(data.food))
+	_stat_card(grid, "رضایت مردم", "%d از ۱۰۰" % data.happiness)
+	_stat_card(grid, "ثبات کشور", "%d از ۱۰۰" % data.stability)
+	_stat_card(grid, "شکوه تمدن", "%d" % data.prestige)
 
-func _stat_card(grid:GridContainer,title:String,value:String)->void:
-	var panel:=PanelContainer.new()
-	var style:=StyleBoxFlat.new()
-	style.bg_color=PANEL
-	style.corner_radius_top_left=12
-	style.corner_radius_top_right=12
-	style.corner_radius_bottom_left=12
-	style.corner_radius_bottom_right=12
-	style.content_margin_left=10
-	style.content_margin_right=10
-	style.content_margin_top=10
-	style.content_margin_bottom=10
-	panel.add_theme_stylebox_override("panel",style)
-	panel.custom_minimum_size=Vector2(0,75)
-	var column:=VBoxContainer.new()
+func _navigation() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	body.add_child(row)
+	for page in ["حکومت", "اقتصاد", "استان‌ها", "دربار", "سال‌نامه"]:
+		var button := Button.new()
+		button.text = page
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.y = 44
+		button.add_theme_font_size_override("font_size", 12)
+		button.add_theme_color_override("font_color", TEXT)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#795a31") if active_page == page else PANEL_LIGHT
+		style.set_corner_radius_all(8)
+		button.add_theme_stylebox_override("normal", style)
+		button.pressed.connect(func(): active_page = page; notice = ""; _build_ui())
+		row.add_child(button)
+
+func _page_government() -> void:
+	_section("شورای سلطنتی")
+	_text("کشور هر سال با چالش‌های اقتصادی و اجتماعی روبه‌رو می‌شود. تصمیم‌های امروز، آینده تمدن را می‌سازند.")
+	_meter("رضایت مردم", data.happiness)
+	_meter("ثبات سیاسی", data.stability)
+	_meter("وفاداری گروه‌های اجتماعی", _average_factions())
+	_section("فرمان‌های پادشاه")
+	_action("برگزاری جشن همگانی", "۱۲۰ سکه هزینه؛ افزایش رضایت و شکوه", func(): _spend_action(120, func(): data.happiness = mini(100, data.happiness + 7); data.prestige += 2; _log("جشن همگانی برگزار شد.")))
+	_action("سرمایه‌گذاری در آب‌رسانی", "۱۸۰ سکه هزینه؛ افزودن یک قنات و افزایش تولید غذا", func(): _spend_action(180, func(): data.buildings.aqueduct += 1; _log("طرح آب‌رسانی شاهنشاهی آغاز شد.")))
+	_action("دیدار با فرمانداران", "تقویت وفاداری استان‌ها و ثبات کشور", _meet_governors)
+	_action("پایان سال و آغاز سال تازه  ＋", "محاسبه درآمد، هزینه، غذا، جمعیت و رویدادهای سالانه", _advance_year, true)
+
+func _page_economy() -> void:
+	_section("دفتر خزانه")
+	_text("مالیات کنونی: %d٪  |  سیاست اقتصادی: %s  |  نیروی سپاه: %d" % [data.tax_rate, data.policy, data.army])
+	_action("افزایش مالیات", "درآمد بیشتر، اما فشار بر مردم و بازرگانان", func(): data.tax_rate = mini(25, data.tax_rate + 2); data.happiness = maxi(0, data.happiness - 2); data.factions["کشاورزان"] = maxi(0, data.factions["کشاورزان"] - 3); _log("مالیات به %d درصد افزایش یافت." % data.tax_rate); _refresh())
+	_action("کاهش مالیات", "درآمد کمتر و رضایت بیشتر", func(): data.tax_rate = maxi(4, data.tax_rate - 2); data.happiness = mini(100, data.happiness + 3); data.factions["بازرگانان"] = mini(100, data.factions["بازرگانان"] + 3); _log("مالیات به %d درصد کاهش یافت." % data.tax_rate); _refresh())
+	_section("سیاست‌های اقتصادی")
+	_action("سیاست متعادل", "تعادل میان درآمد و رفاه", func(): _set_policy("متعادل"))
+	_action("رونق تجارت", "درآمد بازار بیشتر؛ فشار اقتصادی اندکی بالاتر", func(): _set_policy("تجارت"))
+	_action("رفاه مردم", "رضایت بیشتر؛ هزینه سالانه بالاتر", func(): _set_policy("رفاه"))
+	_section("ساخت‌وساز و تولید")
+	_building_row("مزرعه", "farm", "افزایش تولید غذا", 160)
+	_building_row("خانه", "house", "افزایش رشد جمعیت", 190)
+	_building_row("بازار", "market", "افزایش درآمد تجارت", 240)
+	_building_row("مدرسه", "library", "افزایش دانش و توان اداری", 280)
+	_building_row("قنات", "aqueduct", "افزایش بازده مزارع", 320)
+
+func _page_provinces() -> void:
+	_section("استان‌های شاهنشاهی")
+	_text("استان‌ها جمعیت، وفاداری و منابع ویژه دارند. سرمایه‌گذاری درست، یکپارچگی کشور را تقویت می‌کند.")
+	for i in range(data.provinces.size()):
+		var province: Dictionary = data.provinces[i]
+		_panel_start()
+		_label(province.name, 19, GOLD)
+		_label("جمعیت: %s هزار نفر  |  منبع: %s" % [_num(province.people), province.resource], 13, TEXT)
+		_meter("وفاداری", province.loyalty)
+		_label("سطح توسعه: %d" % province.level, 13, MUTED)
+		_button("توسعه استان ـ ۲۲۰ سکه", func(): _develop_province(i), PANEL_LIGHT)
+		_panel_end()
+
+func _page_court() -> void:
+	_section("دربار و وزیران")
+	_text("وزیران با مهارت و وفاداری متفاوت بر اداره کشور اثر می‌گذارند. پادشاه می‌تواند برای حفظ اعتماد دربار به آنان پاداش دهد.")
+	for i in range(data.advisors.size()):
+		var advisor: Dictionary = data.advisors[i]
+		_panel_start()
+		_label("%s ـ %s" % [advisor.name, advisor.role], 17, GOLD)
+		_label("مهارت: %d از ۱۰  |  وفاداری: %d از ۱۰۰" % [advisor.skill, advisor.loyalty], 13, TEXT)
+		_button("اعطای پاداش ـ ۵۰ سکه", func(): _reward_advisor(i), PANEL_LIGHT)
+		_panel_end()
+	_section("دودمان پادشاهی")
+	_label("پادشاه %s، %d سال سن دارد. وارث معرفی‌شده: %s" % [data.king, data.age, data.heir], 14, TEXT)
+	_action("معرفی رسمی وارث", "ثبت جانشین در سال‌نامه و افزایش اعتبار دودمان", func(): data.prestige += 2; _log("وارث %s رسماً معرفی شد." % data.heir); _refresh())
+
+func _page_history() -> void:
+	_section("سال‌نامه شاهنشاهی")
+	_text("رویدادهای مهم حکومت در این دفتر ثبت می‌شوند.")
+	for i in range(data.history.size() - 1, -1, -1):
+		_panel_start()
+		_label(str(data.history[i]), 13, TEXT)
+		_panel_end()
+
+func _advance_year() -> void:
+	var buildings: Dictionary = data.buildings
+	var tax_income := int(data.people * data.tax_rate * 0.075)
+	var trade_income := int(buildings.market * 55)
+	if data.policy == "تجارت":
+		trade_income = int(trade_income * 1.6)
+	var farm_output := int(buildings.farm * (85 + buildings.aqueduct * 25))
+	var food_use := int(data.people * 0.8)
+	var wages := int(data.army * 0.8 + buildings.house * 5 + buildings.library * 12 + buildings.barracks * 15)
+	if data.policy == "رفاه":
+		wages += 55
+	data.gold += tax_income + trade_income - wages
+	data.food += farm_output - food_use
+	data.science += 3 + buildings.library * 9
+	data.age += 1
+	data.reign += 1
+	if data.food < 0:
+		data.food = 0
+		data.happiness = maxi(0, data.happiness - 10)
+		data.stability = maxi(0, data.stability - 7)
+		data.people = maxi(20, data.people - 8)
+		_log("قحط و کمبود آذوقه به کشور فشار آورد.")
+	else:
+		data.food = mini(999999, data.food)
+		data.happiness = mini(100, data.happiness + 1)
+		data.people += maxi(1, int(data.people * 0.012) + buildings.house)
+	if data.gold < 0:
+		data.stability = maxi(0, data.stability - 8)
+		data.happiness = maxi(0, data.happiness - 5)
+		data.gold = 0
+		_log("خزانه با کسری بودجه روبه‌رو شد.")
+	if data.policy == "رفاه":
+		data.happiness = mini(100, data.happiness + 3)
+	elif data.policy == "تجارت":
+		data.factions["بازرگانان"] = mini(100, data.factions["بازرگانان"] + 2)
+	if data.tax_rate >= 20:
+		data.factions["کشاورزان"] = maxi(0, data.factions["کشاورزان"] - 3)
+		data.factions["مردم"] = maxi(0, data.factions["مردم"] - 2)
+	else:
+		data.factions["کشاورزان"] = mini(100, data.factions["کشاورزان"] + 1)
+	_update_stability()
+	for province in data.provinces:
+		province.loyalty = clampi(province.loyalty + (1 if data.stability >= 60 else -2), 5, 100)
+	for advisor in data.advisors:
+		advisor.loyalty = clampi(advisor.loyalty + (1 if data.stability >= 65 else -2), 5, 100)
+	if data.age >= 75:
+		_succession()
+	data.year += 1
+	if data.year % 3 == 0:
+		data.land += 1
+		data.prestige += 2
+		_log("یک ناحیه تازه به قلمرو پیوست و شکوه تمدن افزایش یافت.")
+	data.level = 1 + int(data.year / 5) + int(data.land / 4)
+	_save_game()
+	_build_ui()
+	_maybe_event()
+
+func _maybe_event() -> void:
+	if randf() > 0.55:
+		return
+	var events: Array = [
+		{"title":"باران بهاری","body":"بارندگی مناسب، امید کشاورزان را افزایش داده است.","choices":[{"text":"جشن برداشت محصول","key":"happiness","value":5},{"text":"ذخیره غله در انبار","key":"food","value":100}]},
+		{"title":"پیشنهاد بازرگانان","body":"کاروانی از سرزمین‌های دور پیشنهاد گسترش دادوستد داده است.","choices":[{"text":"پذیرش پیشنهاد","key":"gold","value":120},{"text":"برگزاری نمایشگاه دانش","key":"science","value":10}]},
+		{"title":"درخواست دانشمندان","body":"دانشمندان برای گسترش آموزش بودجه می‌خواهند.","choices":[{"text":"پشتیبانی علمی ـ ۷۰ سکه","key":"research","value":1},{"text":"تعویق تصمیم","key":"stability","value":-2}]},
+		{"title":"نگرانی کشاورزان","body":"کشاورزان خواهان رسیدگی به مسیرهای آبی هستند.","choices":[{"text":"کمک به کشاورزان ـ ۶۰ سکه","key":"farmers","value":5},{"text":"رسیدگی در سال آینده","key":"stability","value":-3}]}
+	]
+	_show_event(events.pick_random())
+
+func _show_event(event: Dictionary) -> void:
+	event_window = Window.new()
+	event_window.title = event.title
+	event_window.size = Vector2i(560, 360)
+	event_window.transient = true
+	event_window.exclusive = true
+	add_child(event_window)
+	var column := VBoxContainer.new()
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("margin_left", 18)
+	column.add_theme_constant_override("margin_right", 18)
+	column.add_theme_constant_override("margin_top", 18)
+	column.add_theme_constant_override("margin_bottom", 18)
+	event_window.add_child(column)
+	var description := Label.new()
+	description.text = event.body
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	description.add_theme_color_override("font_color", TEXT)
+	column.add_child(description)
+	for choice in event.choices:
+		var button := Button.new()
+		button.text = choice.text
+		button.custom_minimum_size.y = 48
+		button.pressed.connect(func(): _choose_event(event, choice); event_window.queue_free())
+		column.add_child(button)
+	event_window.popup_centered()
+
+func _choose_event(event: Dictionary, choice: Dictionary) -> void:
+	match choice.key:
+		"happiness": data.happiness = clampi(data.happiness + choice.value, 0, 100)
+		"food": data.food += choice.value
+		"gold": data.gold += choice.value
+		"science": data.science += choice.value
+		"stability": data.stability = clampi(data.stability + choice.value, 0, 100)
+		"farmers": data.factions["کشاورزان"] = mini(100, data.factions["کشاورزان"] + choice.value); data.gold = maxi(0, data.gold - 60)
+		"research": data.science += 15; data.gold = maxi(0, data.gold - 70)
+	_log("رویداد «%s»: تصمیم پادشاه ـ %s." % [event.title, choice.text])
+	_save_game()
+	_build_ui()
+
+func _update_stability() -> void:
+	var average := _average_factions()
+	data.stability = clampi(int((data.stability * 2 + average) / 3), 0, 100)
+	data.happiness = clampi(int((data.happiness * 2 + data.factions["مردم"]) / 3), 0, 100)
+
+func _average_factions() -> int:
+	var total := 0
+	for key in data.factions:
+		total += int(data.factions[key])
+	return int(total / max(1, data.factions.size()))
+
+func _meet_governors() -> void:
+	for province in data.provinces:
+		province.loyalty = mini(100, province.loyalty + 5)
+	data.stability = mini(100, data.stability + 3)
+	_log("دیدار پادشاه با فرمانداران، وفاداری استان‌ها را افزایش داد.")
+	_refresh()
+
+func _develop_province(index: int) -> void:
+	if _spend(220):
+		var province: Dictionary = data.provinces[index]
+		province.level += 1
+		province.people += 4
+		province.loyalty = mini(100, province.loyalty + 4)
+		data.prestige += 2
+		_log("استان %s توسعه یافت." % province.name)
+	_refresh()
+
+func _reward_advisor(index: int) -> void:
+	if _spend(50):
+		data.advisors[index].loyalty = mini(100, data.advisors[index].loyalty + 12)
+		_log("به %s پاداش داده شد." % data.advisors[index].name)
+	_refresh()
+
+func _succession() -> void:
+	var old_king: String = data.king
+	data.king = data.heir
+	data.heir = "شاهزاده جوان"
+	data.age = 18
+	data.reign = 1
+	data.prestige += 5
+	data.stability = maxi(20, data.stability - 5)
+	_log("پایان دوران %s؛ %s بر تخت شاهی نشست." % [old_king, data.king])
+
+func _set_policy(value: String) -> void:
+	data.policy = value
+	_log("سیاست اقتصادی حکومت به «%s» تغییر کرد." % value)
+	_refresh()
+
+func _building_row(title: String, key: String, detail: String, base_price: int) -> void:
+	var count: int = int(data.buildings[key])
+	_panel_start()
+	_label("%s  |  تعداد: %d" % [title, count], 16, GOLD)
+	_label("%s  •  هزینه ارتقا: %s سکه" % [detail, _num(base_price * (count + 1))], 12, MUTED)
+	_button("ساخت / ارتقا", func(): _upgrade(key, base_price), PANEL_LIGHT)
+	_panel_end()
+
+func _upgrade(key: String, base_price: int) -> void:
+	var price: int = base_price * (int(data.buildings[key]) + 1)
+	if _spend(price):
+		data.buildings[key] += 1
+		_log("ساختمان تازه ارتقا یافت: %s." % key)
+	_refresh()
+
+func _spend(amount: int) -> bool:
+	if data.gold < amount:
+		notice = "خزانه برای این فرمان سکه کافی ندارد."
+		return false
+	data.gold -= amount
+	return true
+
+func _spend_action(amount: int, action: Callable) -> void:
+	if _spend(amount):
+		action.call()
+		_refresh()
+
+func _set_tax(value: int) -> void:
+	data.tax_rate = clampi(value, 4, 25)
+	_refresh()
+
+func _log(message: String) -> void:
+	data.history.append("سال %d: %s" % [data.year, message])
+	if data.history.size() > 150:
+		data.history.pop_front()
+
+func _refresh() -> void:
+	_save_game()
+	_build_ui()
+
+func _save_notice() -> void:
+	_save_game()
+	notice = "بازی با موفقیت روی دستگاه ذخیره شد."
+	_build_ui()
+
+func _reset_game() -> void:
+	data = _default_data()
+	notice = "فرمانروایی تازه‌ای آغاز شد."
+	_save_game()
+	_build_ui()
+
+func _panel_start() -> void:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL
+	style.border_color = Color("#304762")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(11)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", style)
+	body.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
 	panel.add_child(column)
-	var heading:=Label.new()
-	heading.text=title
-	heading.add_theme_color_override("font_color",MUTED)
-	heading.add_theme_font_size_override("font_size",13)
+	# Keep the current card container for the following helper calls.
+	_current_card = column
+
+var _current_card: VBoxContainer
+
+func _panel_end() -> void:
+	_current_card = null
+
+func _section(title: String) -> void:
+	var line := HSeparator.new()
+	line.add_theme_color_override("color", GOLD)
+	body.add_child(line)
+	_label(title, 20, GOLD)
+
+func _text(value: String) -> void:
+	_panel_start()
+	_label(value, 13, TEXT)
+	_panel_end()
+
+func _action(title: String, detail: String, callback: Callable, primary := false) -> void:
+	_panel_start()
+	_button(title, callback, Color("#795a31") if primary else PANEL_LIGHT)
+	_label(detail, 12, MUTED)
+	_panel_end()
+
+func _meter(title: String, value: int) -> void:
+	var container := VBoxContainer.new()
+	container.add_theme_constant_override("separation", 3)
+	body.add_child(container)
+	var label := Label.new()
+	label.text = "%s: %d٪" % [title, value]
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.add_theme_color_override("font_color", TEXT)
+	container.add_child(label)
+	var bar := ProgressBar.new()
+	bar.max_value = 100
+	bar.value = clampi(value, 0, 100)
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = 10
+	container.add_child(bar)
+
+func _stat_card(grid: GridContainer, title: String, value: String) -> void:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 9
+	style.content_margin_right = 9
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	panel.add_theme_stylebox_override("panel", style)
+	panel.custom_minimum_size = Vector2(0, 66)
+	var column := VBoxContainer.new()
+	panel.add_child(column)
+	var heading := Label.new()
+	heading.text = title
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	heading.add_theme_color_override("font_color", MUTED)
+	heading.add_theme_font_size_override("font_size", 12)
 	column.add_child(heading)
-	var amount:=Label.new()
-	amount.text=value
-	amount.add_theme_color_override("font_color",GOLD)
-	amount.add_theme_font_size_override("font_size",16)
+	var amount := Label.new()
+	amount.text = value
+	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	amount.add_theme_color_override("font_color", GOLD)
+	amount.add_theme_font_size_override("font_size", 16)
 	column.add_child(amount)
 	grid.add_child(panel)
 
-func _building_row(title:String,key:String,detail:String,base_price:int)->void:
-	var count:int=int(data.buildings.get(key,0))
-	_label("%s  |  سطح %d" % [title,count],16)
-	_label("%s  •  هزینه ارتقا: %s سکه" % [detail,_num(base_price*(count+1))],12,MUTED)
-	_button("ساخت / ارتقا",func(): _upgrade(key,base_price),PANEL_LIGHT)
-
-func _upgrade(key:String,base_price:int)->void:
-	var price:int=base_price*(int(data.buildings[key])+1)
-	if int(data.gold)<price:
-		notice="سکه کافی در خزانه نیست."
+func _label(value: String, size: int = 17, color: Color = TEXT, alignment: int = HORIZONTAL_ALIGNMENT_RIGHT) -> void:
+	var label := Label.new()
+	label.text = value
+	label.horizontal_alignment = alignment
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	if _current_card != null:
+		_current_card.add_child(label)
 	else:
-		data.gold-=price
-		data.buildings[key]+=1
-		notice="ساختمان با موفقیت ارتقا یافت."
-	_save_game()
-	_build_ui()
+		body.add_child(label)
 
-func _advance_year()->void:
-	var buildings:Dictionary=data.buildings
-	data.food+=int(buildings.farm)*90
-	var tax:int=int(data.people)*(2 if data.policy=="تجارت" else 1)
-	var upkeep:int=int(buildings.house)*12+int(buildings.barracks)*20+int(buildings.library)*10
-	data.gold+=tax+int(buildings.market)*75-upkeep
-	data.science+=int(buildings.library)*12+4
-	if int(data.food)>=int(data.people)*2:
-		data.food-=int(data.people)*2
-		data.people+=maxi(1,int(buildings.house)*3)
-		data.happiness=mini(100,int(data.happiness)+2)
+func _button(caption: String, action: Callable, color: Color) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0, 48)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_color_override("font_color", TEXT)
+	button.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(9)
+	style.content_margin_left = 9
+	style.content_margin_right = 9
+	style.content_margin_top = 7
+	style.content_margin_bottom = 7
+	button.add_theme_stylebox_override("normal", style)
+	var hover = style.duplicate()
+	hover.bg_color = color.lightened(0.12)
+	button.add_theme_stylebox_override("hover", hover)
+	button.pressed.connect(action)
+	if _current_card != null:
+		_current_card.add_child(button)
 	else:
-		data.happiness=maxi(0,int(data.happiness)-8)
-		data.people=maxi(20,int(data.people)-5)
-	if data.policy=="رفاه":
-		data.happiness=mini(100,int(data.happiness)+4)
-		data.gold-=35
-	if int(data.year)%3==0:
-		data.gold+=80
-		data.land+=1
-		data.history.append("گسترش قلمرو: یک قطعه زمین تازه به سرزمین پیوست.")
-	if randf()<0.35:
-		var events:Array=[["باران بهاری","باران مناسب، برداشت کشاورزی را تقویت کرد.","food",45],["بازرگانان تازه‌وارد","کاروان‌های بازرگانی به شهر رسیدند.","gold",90],["جشن مردمی","جشن سالانه رضایت مردم را بالا برد.","happiness",5],["پیشرفت علمی","اندیشمندان دستاورد تازه‌ای ثبت کردند.","science",12]]
-		var event:Array=events.pick_random()
-		var key:String=str(event[2])
-		if key=="happiness":
-			data.happiness=mini(100,int(data.happiness)+int(event[3]))
-		else:
-			data[key]+=int(event[3])
-		data.history.append("%s: %s" % [event[0],event[1]])
-	data.year+=1
-	data.level=1+int(data.year/5)+int(data.land/4)
-	notice="سال تازه آغاز شد؛ درآمد، غذا و جمعیت محاسبه شدند."
-	_save_game()
-	_build_ui()
+		body.add_child(button)
 
-func _research(name:String,cost:int)->void:
-	if data.research.has(name):
-		notice="این فناوری قبلاً پژوهش شده است."
-	elif int(data.science)<cost:
-		notice="دانش کافی برای این پژوهش ندارید."
-	else:
-		data.science-=cost
-		data.research.append(name)
-		if name=="کشاورزی":
-			data.buildings.farm+=1
-		elif name=="بازرگانی":
-			data.buildings.market+=1
-		else:
-			data.buildings.library+=1
-		notice="پژوهش %s کامل شد و ساختمان مرتبط ارتقا یافت." % name
-	_save_game()
-	_build_ui()
-
-func _set_policy(value:String)->void:
-	data.policy=value
-	notice="سیاست حکومت به «%s» تغییر کرد." % value
-	_save_game()
-	_build_ui()
-
-func _save_notice()->void:
-	_save_game()
-	notice="بازی روی دستگاه ذخیره شد."
-	_build_ui()
-
-func _reset_game()->void:
-	data=_default_data()
-	notice="تمدن تازه‌ای آغاز شد."
-	_save_game()
-	_build_ui()
-
-func _num(value:int)->String:
+func _num(value: int) -> String:
 	return str(value)
