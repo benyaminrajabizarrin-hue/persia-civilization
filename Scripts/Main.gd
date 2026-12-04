@@ -171,6 +171,10 @@ func _page_government() -> void:
 	_action("برگزاری جشن همگانی", "۱۲۰ سکه هزینه؛ افزایش رضایت و شکوه", Callable(self, "_celebrate"))
 	_action("سرمایه‌گذاری در آب‌رسانی", "۱۸۰ سکه هزینه؛ افزودن یک قنات و افزایش تولید غذا", Callable(self, "_water_policy"))
 	_action("دیدار با فرمانداران", "تقویت وفاداری استان‌ها و ثبات کشور", _meet_governors)
+	_section("قانون‌گذاری و سیاست داخلی")
+	_action("اصلاحات آموزشی", "۶۰ سکه هزینه؛ افزایش دانش و رضایت دانشمندان", _education_reform)
+	_action("کاهش عوارض بازار", "۸۰ سکه هزینه؛ تقویت بازرگانان و روابط تجاری", _market_reform)
+	_action("نشست بزرگان استان‌ها", "تقویت ثبات و وفاداری استان‌ها", _council_meeting)
 	_action("پایان سال و آغاز سال تازه  ＋", "محاسبه درآمد، هزینه، غذا، جمعیت و رویدادهای سالانه", _advance_year, true)
 
 func _page_economy() -> void:
@@ -392,6 +396,27 @@ func _stat_line(title: String, value: String) -> void:
 	_label(title + ": " + value, 15, GOLD)
 	_panel_end()
 
+func _education_reform() -> void:
+	if _spend(60):
+		data.science += 12
+		data.factions["دانشمندان"] = mini(100, data.factions["دانشمندان"] + 8)
+		data.happiness = mini(100, data.happiness + 2)
+		_log("اصلاحات آموزشی در سراسر شاهنشاهی آغاز شد.")
+	_refresh()
+
+func _market_reform() -> void:
+	if _spend(80):
+		data.factions["بازرگانان"] = mini(100, data.factions["بازرگانان"] + 8)
+		for realm in data.relations.keys(): data.relations[realm] = mini(100, data.relations[realm] + 2)
+		_log("عوارض بازار کاهش یافت و تجارت رونق گرفت.")
+	_refresh()
+
+func _council_meeting() -> void:
+	data.stability = mini(100, data.stability + 5)
+	for province in data.provinces: province.loyalty = mini(100, province.loyalty + 3)
+	_log("نشست بزرگان استان‌ها با موفقیت برگزار شد.")
+	_refresh()
+
 func _advance_year() -> void:
 	var buildings: Dictionary = data.buildings
 	var tax_income := int(data.people * data.tax_rate * 0.075)
@@ -407,6 +432,8 @@ func _advance_year() -> void:
 	data.food += farm_output - food_use
 	data.science += 3 + buildings.library * 9
 	data.culture += 1 + buildings.library * 2 + data.cities.size()
+	for realm in data.relations.keys():
+		if data.relations[realm] >= 75: data.gold += 12
 	if data.unlocked_tech.has("irrigation"): data.food += int(farm_output * 0.15)
 	if data.unlocked_tech.has("accounting"): data.gold += int(tax_income * 0.12)
 	if data.unlocked_tech.has("medicine"): data.people += 2
@@ -460,7 +487,9 @@ func _maybe_event() -> void:
 		{"title":"باران بهاری","body":"بارندگی مناسب، امید کشاورزان را افزایش داده است.","choices":[{"text":"جشن برداشت محصول","key":"happiness","value":5},{"text":"ذخیره غله در انبار","key":"food","value":100}]},
 		{"title":"پیشنهاد بازرگانان","body":"کاروانی از سرزمین‌های دور پیشنهاد گسترش دادوستد داده است.","choices":[{"text":"پذیرش پیشنهاد","key":"gold","value":120},{"text":"برگزاری نمایشگاه دانش","key":"science","value":10}]},
 		{"title":"درخواست دانشمندان","body":"دانشمندان برای گسترش آموزش بودجه می‌خواهند.","choices":[{"text":"پشتیبانی علمی ـ ۷۰ سکه","key":"research","value":1},{"text":"تعویق تصمیم","key":"stability","value":-2}]},
-		{"title":"نگرانی کشاورزان","body":"کشاورزان خواهان رسیدگی به مسیرهای آبی هستند.","choices":[{"text":"کمک به کشاورزان ـ ۶۰ سکه","key":"farmers","value":5},{"text":"رسیدگی در سال آینده","key":"stability","value":-3}]}
+		{"title":"نگرانی کشاورزان","body":"کشاورزان خواهان رسیدگی به مسیرهای آبی هستند.","choices":[{"text":"کمک به کشاورزان ـ ۶۰ سکه","key":"farmers","value":5},{"text":"رسیدگی در سال آینده","key":"stability","value":-3}]},
+		{"title":"جشنواره فرهنگی","body":"هنرمندان و استادکاران پیشنهاد برگزاری جشنواره‌ای برای معرفی فرهنگ پارس را داده‌اند.","choices":[{"text":"پشتیبانی از جشنواره","key":"culture","value":12},{"text":"واگذاری به انجمن‌ها","key":"happiness","value":2}]},
+		{"title":"خشکسالی منطقه‌ای","body":"بارش در بخشی از قلمرو کمتر از انتظار بوده و ذخایر غذایی اهمیت بیشتری یافته‌اند.","choices":[{"text":"توزیع ذخایر غله","key":"food","value":-45},{"text":"کمک مالی به روستاها","key":"farmers","value":3}]}
 	]
 	_show_event(events.pick_random())
 
@@ -499,6 +528,7 @@ func _choose_event(event: Dictionary, choice: Dictionary) -> void:
 		"food": data.food += choice.value
 		"gold": data.gold += choice.value
 		"science": data.science += choice.value
+		"culture": data.culture += choice.value
 		"stability": data.stability = clampi(data.stability + choice.value, 0, 100)
 		"farmers": data.factions["کشاورزان"] = mini(100, data.factions["کشاورزان"] + choice.value); data.gold = maxi(0, data.gold - 60)
 		"research": data.science += 15; data.gold = maxi(0, data.gold - 70)
@@ -663,7 +693,10 @@ func _action(title: String, detail: String, callback: Callable, primary := false
 func _meter(title: String, value: int) -> void:
 	var container := VBoxContainer.new()
 	container.add_theme_constant_override("separation", 3)
-	body.add_child(container)
+	if _current_card != null:
+		_current_card.add_child(container)
+	else:
+		body.add_child(container)
 	var label := Label.new()
 	label.text = "%s: %d٪" % [title, value]
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
