@@ -154,8 +154,8 @@ func _page_government() -> void:
 	_meter("ثبات سیاسی", data.stability)
 	_meter("وفاداری گروه‌های اجتماعی", _average_factions())
 	_section("فرمان‌های پادشاه")
-	_action("برگزاری جشن همگانی", "۱۲۰ سکه هزینه؛ افزایش رضایت و شکوه", func(): _spend_action(120, func(): data.happiness = mini(100, data.happiness + 7); data.prestige += 2; _log("جشن همگانی برگزار شد.")))
-	_action("سرمایه‌گذاری در آب‌رسانی", "۱۸۰ سکه هزینه؛ افزودن یک قنات و افزایش تولید غذا", func(): _spend_action(180, func(): data.buildings.aqueduct += 1; _log("طرح آب‌رسانی شاهنشاهی آغاز شد.")))
+	_action("برگزاری جشن همگانی", "۱۲۰ سکه هزینه؛ افزایش رضایت و شکوه", Callable(self, "_celebrate"))
+	_action("سرمایه‌گذاری در آب‌رسانی", "۱۸۰ سکه هزینه؛ افزودن یک قنات و افزایش تولید غذا", Callable(self, "_water_policy"))
 	_action("دیدار با فرمانداران", "تقویت وفاداری استان‌ها و ثبات کشور", _meet_governors)
 	_action("پایان سال و آغاز سال تازه  ＋", "محاسبه درآمد، هزینه، غذا، جمعیت و رویدادهای سالانه", _advance_year, true)
 
@@ -330,6 +330,19 @@ func _average_factions() -> int:
 	for key in data.factions:
 		total += int(data.factions[key])
 	return int(total / max(1, data.factions.size()))
+
+func _celebrate() -> void:
+	if _spend(120):
+		data.happiness = mini(100, data.happiness + 7)
+		data.prestige += 2
+		_log("جشن همگانی برگزار شد.")
+	_refresh()
+
+func _water_policy() -> void:
+	if _spend(180):
+		data.buildings.aqueduct += 1
+		_log("طرح آب‌رسانی شاهنشاهی آغاز شد.")
+	_refresh()
 
 func _meet_governors() -> void:
 	for province in data.provinces:
