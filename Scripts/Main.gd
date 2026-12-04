@@ -11,6 +11,8 @@ const TEXT := Color("#202b25")
 
 var data: Dictionary = {}
 var body: VBoxContainer
+var screen_layout: VBoxContainer
+var topbar: VBoxContainer
 var active_page := "حکومت"
 var notice := ""
 var event_window: Window
@@ -107,29 +109,32 @@ func _build_ui() -> void:
 	add_child(background)
 	var safe := MarginContainer.new()
 	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	safe.add_theme_constant_override("margin_left", 12)
-	safe.add_theme_constant_override("margin_right", 12)
-	safe.add_theme_constant_override("margin_top", 10)
-	safe.add_theme_constant_override("margin_bottom", 10)
+	safe.add_theme_constant_override("margin_left", 10)
+	safe.add_theme_constant_override("margin_right", 10)
+	safe.add_theme_constant_override("margin_top", 8)
+	safe.add_theme_constant_override("margin_bottom", 8)
 	add_child(safe)
-	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 8)
-	safe.add_child(layout)
+	screen_layout = VBoxContainer.new()
+	screen_layout.add_theme_constant_override("separation", 6)
+	safe.add_child(screen_layout)
+	topbar = VBoxContainer.new()
+	topbar.add_theme_constant_override("separation", 0)
+	screen_layout.add_child(topbar)
+	_header_card()
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	layout.add_child(scroll)
+	screen_layout.add_child(scroll)
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 11)
+	body.add_theme_constant_override("separation", 8)
 	body.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	scroll.add_child(body)
-	_header_card()
-	_stats()
-	_navigation()
 	match active_page:
-		"حکومت": _page_government()
+		"حکومت":
+			_stats()
+			_page_government()
 		"نقشه": _page_map()
 		"فرماندهی": _page_command()
 		"اقتصاد": _page_economy()
@@ -141,122 +146,154 @@ func _build_ui() -> void:
 		"شخصیت": _page_character()
 		"خاندان": _page_family()
 		"سال‌نامه": _page_history()
+		"بیشتر": _page_more()
 	if notice != "":
 		_panel_start()
-		_label(notice, 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		_label(notice, 13, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 		_panel_end()
-	_button("ذخیره بازی", _save_notice, PANEL_LIGHT)
-	_panel_start()
-	_label("پشتیبانی و پیشنهادها", 15, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_label("ایده یا مشکلی داری؟ از طریق ایمیل با سازنده در ارتباط باش.", 12, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	_label("benyaminrajabizarrin@gmail.com", 13, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	_button("ارسال پیشنهاد یا گزارش مشکل", _open_support, GOLD)
-	_panel_end()
-	_label("تمدن پارس  •  شبیه‌ساز زندگی و پادشاهی", 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_navigation()
+
 
 func _header_card() -> void:
-	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#e1f0e7")
-	style.set_corner_radius_all(20)
-	style.content_margin_left = 16
-	style.content_margin_right = 16
-	style.content_margin_top = 15
-	style.content_margin_bottom = 15
-	panel.add_theme_stylebox_override("panel", style)
-	body.add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 7)
-	panel.add_child(column)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
-	column.add_child(top)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 9)
+	topbar.add_child(row)
 	var emblem := Label.new()
 	emblem.text = str(data.ruler.get("emblem", "👑"))
-	emblem.add_theme_font_size_override("font_size", 39)
-	top.add_child(emblem)
+	emblem.add_theme_font_size_override("font_size", 29)
+	emblem.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(emblem)
 	var identity := VBoxContainer.new()
 	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(identity)
+	identity.add_theme_constant_override("separation", 1)
+	row.add_child(identity)
 	var title := Label.new()
 	title.text = str(data.ruler.get("name", data.king))
-	title.add_theme_font_size_override("font_size", 23)
-	title.add_theme_color_override("font_color", Color("#234d40"))
+	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_color_override("font_color", TEXT)
 	identity.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "فرمانروای پارس  •  %d ساله" % data.age
-	subtitle.add_theme_font_size_override("font_size", 12)
-	subtitle.add_theme_color_override("font_color", Color("#587568"))
+	subtitle.text = "سال %d  ·  %d ساله  ·  سطح %d" % [data.year, data.age, data.level]
+	subtitle.add_theme_font_size_override("font_size", 10)
+	subtitle.add_theme_color_override("font_color", MUTED)
 	identity.add_child(subtitle)
-	var divider := HSeparator.new()
-	column.add_child(divider)
-	var progress := Label.new()
-	progress.text = "سال %d  ·  دوره پادشاهی %d  ·  سطح تمدن %d" % [data.year, data.reign, data.level]
-	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	progress.add_theme_font_size_override("font_size", 12)
-	progress.add_theme_color_override("font_color", Color("#587568"))
-	column.add_child(progress)
 	var profile := Button.new()
-	profile.text = "ویرایش پروفایل و ظاهر شخصیت  ✎"
-	profile.custom_minimum_size.y = 42
+	profile.text = "پروفایل"
+	profile.custom_minimum_size = Vector2(70, 38)
+	profile.add_theme_font_size_override("font_size", 11)
 	profile.add_theme_color_override("font_color", Color("#ffffff"))
-	profile.add_theme_font_size_override("font_size", 13)
 	var profile_style := StyleBoxFlat.new()
 	profile_style.bg_color = GOLD
-	profile_style.set_corner_radius_all(11)
+	profile_style.set_corner_radius_all(10)
 	profile.add_theme_stylebox_override("normal", profile_style)
 	profile.pressed.connect(func(): active_page = "شخصیت"; _build_ui())
-	column.add_child(profile)
+	row.add_child(profile)
+	var divider := HSeparator.new()
+	divider.add_theme_color_override("color", Color("#e1e8e2"))
+	topbar.add_child(divider)
+
 
 func _stats() -> void:
-	_section("وضعیت شاهنشاهی")
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 5)
+	grid.add_theme_constant_override("v_separation", 5)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(grid)
-	_stat_card(grid, "خزانه", "%s سکه" % _num(data.gold))
-	_stat_card(grid, "جمعیت", "%s نفر" % _num(data.people))
-	_stat_card(grid, "ذخیره غذا", "%s واحد" % _num(data.food))
-	_stat_card(grid, "رضایت مردم", "%d از ۱۰۰" % data.happiness)
-	_stat_card(grid, "ثبات کشور", "%d از ۱۰۰" % data.stability)
-	_stat_card(grid, "شکوه تمدن", "%d" % data.prestige)
-	_stat_card(grid, "دانش", "%d" % data.science)
-	_stat_card(grid, "فرهنگ", "%d" % data.culture)
+	_stat_card(grid, "خزانه", _num(data.gold))
+	_stat_card(grid, "مردم", _num(data.people))
+	_stat_card(grid, "غذا", _num(data.food))
+	_stat_card(grid, "رضایت", "%d٪" % data.happiness)
+
 
 func _navigation() -> void:
-	_section("زندگی و اداره شاهنشاهی")
-	var row := HFlowContainer.new()
-	row.add_theme_constant_override("h_separation", 7)
-	row.add_theme_constant_override("v_separation", 7)
-	body.add_child(row)
-	var pages := [
-		["حکومت", "🏛"], ["شخصیت", "🧑"], ["نقشه", "🗺"],
-		["فرماندهی", "⚜"], ["خاندان", "👨‍👩‍👧"], ["اقتصاد", "💰"],
-		["شهرها", "🏙"], ["فناوری", "🔬"], ["دیپلماسی", "🤝"],
-		["استان‌ها", "📍"], ["دربار", "👑"], ["سال‌نامه", "📜"]
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 5)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	screen_layout.add_child(bar)
+	var items := [
+		["حکومت", "⌂", "خانه"],
+		["نقشه", "◎", "قلمرو"],
+		["اقتصاد", "◈", "اقتصاد"],
+		["خاندان", "♧", "خاندان"],
+		["بیشتر", "☷", "بیشتر"]
 	]
-	for item in pages:
+	for item in items:
 		var page: String = item[0]
 		var button := Button.new()
-		button.text = "%s  %s" % [item[1], page]
-		button.custom_minimum_size = Vector2(102, 48)
-		button.add_theme_font_size_override("font_size", 12)
-		button.add_theme_color_override("font_color", Color("#ffffff") if active_page == page else TEXT)
+		button.text = "%s\n%s" % [item[1], item[2]]
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.y = 48
+		button.add_theme_font_size_override("font_size", 11)
+		var selected := active_page == page or (page == "بیشتر" and active_page in ["فرماندهی", "شخصیت", "شهرها", "فناوری", "دیپلماسی", "استان‌ها", "دربار", "سال‌نامه"])
+		button.add_theme_color_override("font_color", Color("#ffffff") if selected else MUTED)
 		var style := StyleBoxFlat.new()
-		style.bg_color = GOLD if active_page == page else Color("#ffffff")
-		style.border_color = Color("#dce7e0")
+		style.bg_color = GOLD if selected else Color("#ffffff")
+		style.set_corner_radius_all(11)
+		style.border_color = Color("#e1e8e2")
+		style.set_border_width_all(1)
+		button.add_theme_stylebox_override("normal", style)
+		button.pressed.connect(func(): active_page = page; notice = ""; _build_ui())
+		bar.add_child(button)
+
+func _page_more() -> void:
+	_section("همه بخش‌های بازی")
+	_text("هر بخش مستقل است؛ برای مدیریت قسمت‌های مختلف شاهنشاهی وارد بخش دلخواه شو.")
+	var pages := [
+		["شخصیت", "👤", "پروفایل و ظاهر فرمانروا"],
+		["فرماندهی", "⚜", "حکومت‌ها و روابط قلمرویی"],
+		["شهرها", "🏙", "شهرها و سازندگی"],
+		["فناوری", "✧", "پژوهش و پیشرفت"],
+		["دیپلماسی", "🤝", "پیمان‌ها و مذاکره"],
+		["استان‌ها", "⌖", "استان‌ها و وفاداری"],
+		["دربار", "♛", "وزیران و مشاوران"],
+		["سال‌نامه", "▤", "تاریخچه دودمان"]
+	]
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 7)
+	grid.add_theme_constant_override("v_separation", 7)
+	body.add_child(grid)
+	for item in pages:
+		var page: String = item[0]
+		var card := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#ffffff")
+		style.border_color = Color("#e2e9e3")
 		style.set_border_width_all(1)
 		style.set_corner_radius_all(13)
-		style.content_margin_left = 8
-		style.content_margin_right = 8
-		button.add_theme_stylebox_override("normal", style)
-		var hover := style.duplicate()
-		hover.bg_color = GOLD.lightened(0.10) if active_page == page else PANEL_LIGHT
-		button.add_theme_stylebox_override("hover", hover)
-		button.pressed.connect(func(): active_page = page; notice = ""; _build_ui())
-		row.add_child(button)
+		style.content_margin_left = 9
+		style.content_margin_right = 9
+		style.content_margin_top = 8
+		style.content_margin_bottom = 8
+		card.add_theme_stylebox_override("panel", style)
+		grid.add_child(card)
+		var content := VBoxContainer.new()
+		content.add_theme_constant_override("separation", 3)
+		card.add_child(content)
+		var button := Button.new()
+		button.text = "%s  %s" % [item[1], page]
+		button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		button.custom_minimum_size.y = 34
+		button.add_theme_font_size_override("font_size", 13)
+		button.add_theme_color_override("font_color", GOLD)
+		button.flat = true
+		button.pressed.connect(func(): active_page = page; _build_ui())
+		content.add_child(button)
+		var detail := Label.new()
+		detail.text = item[2]
+		detail.add_theme_font_size_override("font_size", 10)
+		detail.add_theme_color_override("font_color", MUTED)
+		detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		content.add_child(detail)
+	_section("ذخیره و پشتیبانی")
+	_button("ذخیره بازی", _save_notice, PANEL_LIGHT)
+	_panel_start()
+	_label("پیشنهاد یا گزارش مشکل", 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("benyaminrajabizarrin@gmail.com", 12, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_button("ارسال ایمیل به پشتیبانی", _open_support, PANEL_LIGHT)
+	_panel_end()
+
 
 func _page_government() -> void:
 	_section("شورای سلطنتی")
