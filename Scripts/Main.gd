@@ -21,13 +21,13 @@ func _ready() -> void:
 
 func _default_data() -> Dictionary:
 	return {
-		"year": 1, "gold": 1500, "people": 120, "food": 360,
+		"year": 1, "gold": 1500, "people": 120, "food": 360, "culture": 0, "relations": {"عیلام": 45, "لیدیه": 40, "بابل": 55}, "cities": [{"name":"پاسارگاد","level":1,"population":24},{"name":"هگمتانه","level":1,"population":18},{"name":"شوش","level":1,"population":16}],
 		"happiness": 72, "science": 0, "level": 1, "land": 3,
 		"tax_rate": 10, "stability": 76, "prestige": 10, "age": 28,
 		"reign": 1, "king": "آریامهر", "heir": "اردشیر",
 		"army": 40, "policy": "متعادل",
 		"buildings": {"farm": 2, "house": 1, "market": 1, "library": 0, "barracks": 0, "aqueduct": 0},
-		"research": [],
+		"research": [], "unlocked_tech": [], "diplomacy_log": ["آغاز روابط خارجی شاهنشاهی."],
 		"factions": {"کشاورزان": 70, "بازرگانان": 66, "دانشمندان": 55, "مردم": 72, "اشراف": 61},
 		"provinces": [
 			{"name":"پارس","people":65,"loyalty":84,"resource":"غله","level":1},
@@ -65,6 +65,14 @@ func _normalize_data() -> void:
 	for key in defaults.factions:
 		if not data.factions.has(key):
 			data.factions[key] = defaults.factions[key]
+	for key in defaults:
+		if data[key] is Dictionary and defaults[key] is Dictionary:
+			for nested_key in defaults[key]:
+				if not data[key].has(nested_key):
+					data[key][nested_key] = defaults[key][nested_key]
+	if not (data.provinces is Array) or data.provinces.is_empty(): data.provinces = defaults.provinces.duplicate(true)
+	if not (data.advisors is Array) or data.advisors.is_empty(): data.advisors = defaults.advisors.duplicate(true)
+	if not (data.cities is Array) or data.cities.is_empty(): data.cities = defaults.cities.duplicate(true)
 
 func _save_game() -> void:
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -99,14 +107,18 @@ func _build_ui() -> void:
 	_navigation()
 	match active_page:
 		"حکومت": _page_government()
+		"نقشه": _page_map()
 		"اقتصاد": _page_economy()
+		"شهرها": _page_cities()
+		"فناوری": _page_technology()
+		"دیپلماسی": _page_diplomacy()
 		"استان‌ها": _page_provinces()
 		"دربار": _page_court()
 		"سال‌نامه": _page_history()
 	if notice != "":
 		_label(notice, 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_button("ذخیره بازی", _save_notice, PANEL_LIGHT)
-	_label("نسخه توسعه ۲.۱ • آفلاین • ذخیره محلی", 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("نسخه توسعه ۳.۰ • آفلاین • ذخیره محلی", 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _header_card() -> void:
 	_panel_start()
@@ -128,12 +140,14 @@ func _stats() -> void:
 	_stat_card(grid, "رضایت مردم", "%d از ۱۰۰" % data.happiness)
 	_stat_card(grid, "ثبات کشور", "%d از ۱۰۰" % data.stability)
 	_stat_card(grid, "شکوه تمدن", "%d" % data.prestige)
+	_stat_card(grid, "دانش", "%d" % data.science)
+	_stat_card(grid, "فرهنگ", "%d" % data.culture)
 
 func _navigation() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	body.add_child(row)
-	for page in ["حکومت", "اقتصاد", "استان‌ها", "دربار", "سال‌نامه"]:
+	for page in ["حکومت", "نقشه", "اقتصاد", "شهرها", "فناوری", "دیپلماسی", "استان‌ها", "دربار", "سال‌نامه"]:
 		var button := Button.new()
 		button.text = page
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -218,12 +232,16 @@ func _advance_year() -> void:
 		trade_income = int(trade_income * 1.6)
 	var farm_output := int(buildings.farm * (85 + buildings.aqueduct * 25))
 	var food_use := int(data.people * 0.8)
-	var wages := int(data.army * 0.8 + buildings.house * 5 + buildings.library * 12 + buildings.barracks * 15)
+	var wages := int(data.army * 0.8 + buildings.house * 5 + buildings.library * 12 + buildings.barracks * 15 + data.cities.size() * 8)
 	if data.policy == "رفاه":
 		wages += 55
 	data.gold += tax_income + trade_income - wages
 	data.food += farm_output - food_use
 	data.science += 3 + buildings.library * 9
+	data.culture += 1 + buildings.library * 2 + data.cities.size()
+	if data.unlocked_tech.has("irrigation"): data.food += int(farm_output * 0.15)
+	if data.unlocked_tech.has("accounting"): data.gold += int(tax_income * 0.12)
+	if data.unlocked_tech.has("medicine"): data.people += 2
 	data.age += 1
 	data.reign += 1
 	if data.food < 0:
@@ -262,7 +280,7 @@ func _advance_year() -> void:
 		data.land += 1
 		data.prestige += 2
 		_log("یک ناحیه تازه به قلمرو پیوست و شکوه تمدن افزایش یافت.")
-	data.level = 1 + int(data.year / 5) + int(data.land / 4)
+	data.level = 1 + int(data.year / 5) + int(data.land / 4) + int(data.unlocked_tech.size() / 2)
 	_save_game()
 	_build_ui()
 	_maybe_event()
