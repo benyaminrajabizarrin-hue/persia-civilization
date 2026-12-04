@@ -20,6 +20,8 @@ jobs:
 
       - name: نصب ابزارهای اندروید
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: نصب پلتفرم و ابزارهای ساخت اندروید
         run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
