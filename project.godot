@@ -1,0 +1,20 @@
+; تمدن پارس
+config_version=5
+[application]
+config/name="تمدن پارس"
+config/description="بازی استراتژی و مدیریت تمدن؛ کاملاً آفلاین"
+run/main_scene="res://Scenes/Main.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="TamaddonPars"
+config/icon="res://Assets/icon.svg"
+[display]
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=450
+window/size/window_height_override=800
+window/stretch/mode="canvas_items"
+window/handheld/orientation=1
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

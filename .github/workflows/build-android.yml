@@ -1,0 +1,41 @@
+name: ساخت نسخه اندروید تمدن پارس
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: دریافت کد بازی
+        uses: actions/checkout@v4
+      - name: نصب جاوا
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: نصب ابزارهای اندروید
+        uses: android-actions/setup-android@v3
+      - name: دریافت موتور و قالب‌های خروجی گودو
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. ~/.local/share/godot/export_templates/4.3.stable/
+      - name: نصب ابزار ساخت اندروید
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - name: ساخت پرونده نصب
+        run: |
+          mkdir -p build
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path . --editor --quit
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path . --export-debug "اندروید" "build/تمدن پارس.apk"
+      - name: انتشار فایل آزمایشی
+        uses: actions/upload-artifact@v4
+        with:
+          name: تمدن-پارس-نسخه-آزمایشی
+          path: build/*.apk
+          if-no-files-found: error
+          retention-days: 30
