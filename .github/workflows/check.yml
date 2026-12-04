@@ -1,0 +1,20 @@
+name: بررسی پروژه تمدن پارس
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  godot-check:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: دریافت سورس
+        uses: actions/checkout@v4
+      - name: بررسی و واردسازی پروژه
+        run: godot --headless --editor --path . --quit
+      - name: بررسی خطاهای پروژه
+        run: godot --headless --path . --quit
