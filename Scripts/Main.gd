@@ -42,7 +42,7 @@ func _default_data() -> Dictionary:
 		"history": ["سال نخست: تاج‌گذاری و آغاز فرمانروایی آریامهر."],
 		"ruler": {"name":"آریامهر","hair":"مشکی","hair_style":"موج‌دار","clothes":"شنل شاهنشاهی","appearance_age":28},
 		"family": [{"name":"آریامهر","role":"پادشاه","age":28,"parent":"—"},{"name":"اردشیر","role":"وارث","age":12,"parent":"آریامهر"},{"name":"آتوسا","role":"خواهر","age":24,"parent":"—"},{"name":"داریوش بزرگ","role":"نیای دودمان","age":65,"parent":"—"}],
-		"friends": ["فرماندار پارس","دانشمند دربار"], "rivals": ["مدعی تاج‌وتخت"], "alliances": ["پیمان دوستی با بابل"]
+		"friends": ["فرماندار پارس","دانشمند دربار"], "rivals": ["مدعی تاج‌وتخت"], "alliances": ["پیمان دوستی با بابل"], "realms": [{"name":"بابل","power":48,"relation":55,"status":"مستقل"},{"name":"عیلام","power":34,"relation":45,"status":"مستقل"},{"name":"لیدیه","power":62,"relation":40,"status":"مستقل"},{"name":"ماد","power":38,"relation":74,"status":"هم‌پیمان"},{"name":"باختر","power":43,"relation":52,"status":"مستقل"},{"name":"آشور","power":70,"relation":30,"status":"مستقل"},{"name":"ارمنستان","power":31,"relation":48,"status":"مستقل"},{"name":"مصر","power":78,"relation":25,"status":"مستقل"}], "war_log": ["آغاز دوران صلح و سازندگی."], "campaigns": 0, "selected_realm": "بابل"
 	}
 
 func _load_game() -> void:
@@ -70,6 +70,10 @@ func _normalize_data() -> void:
 			data.factions[key] = defaults.factions[key]
 	if not (data.ruler is Dictionary): data.ruler = defaults.ruler.duplicate(true)
 	if not (data.family is Array): data.family = defaults.family.duplicate(true)
+	if not (data.realms is Array): data.realms = defaults.realms.duplicate(true)
+	if not (data.war_log is Array): data.war_log = defaults.war_log.duplicate(true)
+	if not data.has("campaigns"): data.campaigns = 0
+	if not data.has("selected_realm"): data.selected_realm = "بابل"
 	if not (data.friends is Array): data.friends = defaults.friends.duplicate(true)
 	if not (data.rivals is Array): data.rivals = defaults.rivals.duplicate(true)
 	if not (data.alliances is Array): data.alliances = defaults.alliances.duplicate(true)
@@ -116,6 +120,7 @@ func _build_ui() -> void:
 	match active_page:
 		"حکومت": _page_government()
 		"نقشه": _page_map()
+		"فرماندهی": _page_command()
 		"اقتصاد": _page_economy()
 		"شهرها": _page_cities()
 		"فناوری": _page_technology()
@@ -157,7 +162,7 @@ func _navigation() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	body.add_child(row)
-	for page in ["حکومت", "شخصیت", "نقشه", "خاندان", "اقتصاد", "شهرها", "فناوری", "دیپلماسی", "استان‌ها", "دربار", "سال‌نامه"]:
+	for page in ["حکومت", "شخصیت", "نقشه", "فرماندهی", "خاندان", "اقتصاد", "شهرها", "فناوری", "دیپلماسی", "استان‌ها", "دربار", "سال‌نامه"]:
 		var button := Button.new()
 		button.text = page
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -336,8 +341,12 @@ func _cycle_heir() -> void:
 	_refresh()
 
 func _page_map() -> void:
-	_section("نقشه قلمرو شاهنشاهی")
-	_text("قلمرو خود را از نمای فرماندهی ببینید. هر نشان یک استان است؛ با انتخاب آن می‌توانید وضعیت و توسعه‌اش را مدیریت کنید.")
+	_section("نقشه خاورمیانه و سرزمین‌های پیرامون")
+	_text("نمای جغرافیایی شماتیک خاورمیانه؛ استان‌ها و حکومت‌ها از فهرست زیر انتخاب می‌شوند. رنگ طلایی قلمرو شما و رنگ‌های دیگر حکومت‌های مستقل را نشان می‌دهند.")
+	var world_map = preload("res://Scripts/WorldMap.gd").new()
+	world_map.custom_minimum_size = Vector2(0, 250)
+	world_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(world_map)
 	var map_panel := PanelContainer.new()
 	var map_style := StyleBoxFlat.new()
 	map_style.bg_color = Color("#142b36")
@@ -374,12 +383,110 @@ func _page_map() -> void:
 		map_grid.add_child(b)
 	_label("مرزهای شاهنشاهی: %d استان  •  وسعت: %d ناحیه" % [data.provinces.size(), data.land], 13, MUTED)
 	_action("دیدار با فرمانداران", "تقویت وفاداری همه استان‌ها", _meet_governors)
+	_section("حکومت‌های پیرامونی")
+	for realm in data.realms:
+		_button("%s • %s • قدرت %d" % [realm.name, realm.status, realm.power], func(): data.selected_realm = realm.name; active_page = "فرماندهی"; _build_ui(), PANEL_LIGHT)
 
 func _select_province(index: int) -> void:
 	if index < 0 or index >= data.provinces.size(): return
 	var p: Dictionary = data.provinces[index]
 	notice = "%s | جمعیت %d هزار | منبع %s | وفاداری %d٪ | سطح %d" % [p.name, p.people, p.resource, p.loyalty, p.level]
 	_build_ui()
+
+
+func _page_command() -> void:
+	_section("اتاق فرماندهی شاهنشاهی")
+	_text("هر حکومت قدرت، روابط و وضعیت سیاسی مستقل دارد. گسترش قلمرو از راه دیپلماسی، اتحاد یا کارزارهای نوبتیِ انتزاعی انجام می‌شود.")
+	_stat_line("کارزارهای انجام‌شده", str(data.campaigns))
+	for realm in data.realms:
+		_panel_start()
+		_label("%s • %s" % [realm.name, realm.status], 17, GOLD)
+		_label("قدرت: %d | رابطه: %d از ۱۰۰" % [realm.power, realm.relation], 13, MUTED)
+		_button("انتخاب حکومت", func(): data.selected_realm = realm.name; _refresh(), PANEL_LIGHT)
+		_panel_end()
+	var target: Dictionary = _get_selected_realm()
+	if not target.is_empty():
+		_section("پرونده: " + str(target.name))
+		_action("پیشنهاد اتحاد", "مذاکره سیاسی با احتمال پذیرش بر اساس رابطه و اعتبار", _offer_alliance)
+		_action("پیشنهاد پیوستن داوطلبانه", "در صورت نفوذ و اعتبار کافی ممکن است بپذیرند", _offer_union)
+		_action("آغاز کارزار نوبتی", "نتیجه بر اساس آمادگی کلی، منابع، فناوری و قدرت دو حکومت محاسبه می‌شود.", _resolve_campaign, true)
+	_section("سال‌نامه کارزارها")
+	for i in range(data.war_log.size() - 1, maxi(-1, data.war_log.size() - 6), -1):
+		_label("• " + str(data.war_log[i]), 12, MUTED)
+
+func _get_selected_realm() -> Dictionary:
+	for realm in data.realms:
+		if realm.name == data.selected_realm: return realm
+	return {}
+
+func _campaign_log(message: String) -> void:
+	data.war_log.append("سال %d: %s" % [data.year, message])
+	if data.war_log.size() > 80: data.war_log.pop_front()
+
+func _offer_alliance() -> void:
+	var target := _get_selected_realm()
+	if target.is_empty(): return
+	if target.status != "مستقل":
+		notice = "این حکومت مستقل نیست."
+	elif data.gold < 100:
+		notice = "۱۰۰ سکه برای اعزام سفیر نیاز است."
+	else:
+		data.gold -= 100
+		if int(target.relation) + int(data.prestige / 3) + randi_range(0,25) >= 70:
+			target.status = "هم‌پیمان"
+			target.relation = mini(100, int(target.relation) + 18)
+			data.alliances.append("پیمان اتحاد با " + str(target.name))
+			_campaign_log("پیمان اتحاد با %s امضا شد." % target.name)
+		else:
+			target.relation = maxi(0, int(target.relation) - 5)
+			_campaign_log("پیشنهاد اتحاد به %s پذیرفته نشد." % target.name)
+	_refresh()
+
+func _offer_union() -> void:
+	var target := _get_selected_realm()
+	if target.is_empty(): return
+	if target.status != "مستقل":
+		notice = "این سرزمین قبلاً تعیین‌تکلیف شده است."
+	elif data.gold < 180 or data.prestige < 12:
+		notice = "به ۱۸۰ سکه و اعتبار ۱۲ نیاز دارید."
+	else:
+		data.gold -= 180
+		if int(target.relation) + int(data.prestige / 2) + randi_range(0,25) >= 88:
+			target.status = "عضو شاهنشاهی"
+			data.land += 1
+			data.people += 8
+			data.prestige += 5
+			_campaign_log("%s از راه توافق سیاسی به شاهنشاهی پیوست." % target.name)
+		else:
+			target.relation = maxi(0, int(target.relation) - 8)
+			_campaign_log("مذاکرات پیوستن %s بی‌نتیجه ماند." % target.name)
+	_refresh()
+
+func _resolve_campaign() -> void:
+	var target := _get_selected_realm()
+	if target.is_empty(): return
+	if target.status != "مستقل":
+		notice = "این حکومت هدف کارزار نیست."
+	elif data.gold < 220 or data.food < 50:
+		notice = "به ۲۲۰ سکه و ۵۰ واحد غذا نیاز دارید."
+	else:
+		data.gold -= 220
+		data.food -= 50
+		data.campaigns += 1
+		var readiness := int(data.army) + int(data.prestige / 2) + int(data.science / 5) + randi_range(0,30)
+		var resistance := int(target.power) + randi_range(0,30)
+		if readiness >= resistance:
+			target.status = "عضو شاهنشاهی"
+			data.land += 1
+			data.people += 6
+			data.prestige += 6
+			data.stability = maxi(35, data.stability - 4)
+			_campaign_log("کارزار نوبتی با %s به پیوستن آن سرزمین انجامید." % target.name)
+		else:
+			data.stability = maxi(0, data.stability - 5)
+			data.happiness = maxi(0, data.happiness - 3)
+			_campaign_log("کارزار با %s بدون گسترش قلمرو پایان یافت." % target.name)
+	_refresh()
 
 func _page_cities() -> void:
 	_section("شهرهای شاهنشاهی")
