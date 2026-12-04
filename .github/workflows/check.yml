@@ -9,12 +9,16 @@ on:
 jobs:
   godot-check:
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3
     steps:
       - name: دریافت سورس
         uses: actions/checkout@v4
+      - name: دریافت Godot 4.3
+        run: |
+          curl -L --fail -o godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
       - name: بررسی و واردسازی پروژه
         run: godot --headless --editor --path . --quit
-      - name: بررسی خطاهای پروژه
+      - name: بررسی اجرای پروژه
         run: godot --headless --path . --quit
