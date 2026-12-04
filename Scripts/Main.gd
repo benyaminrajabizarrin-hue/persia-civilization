@@ -226,29 +226,39 @@ func _navigation() -> void:
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	screen_layout.add_child(bar)
 	var items := [
-		["حکومت", "⌂", "خانه"],
-		["نقشه", "◎", "قلمرو"],
-		["اقتصاد", "◈", "اقتصاد"],
-		["خاندان", "♧", "خاندان"],
-		["بیشتر", "☷", "بیشتر"]
+		["حکومت", "⌂", "حکومت"],
+		["اقتصاد", "◈", "دارایی"],
+		["نقشه", "◎", "سرزمین"],
+		["بیشتر", "☷", "فعالیت‌ها"]
 	]
 	for item in items:
 		var page: String = item[0]
 		var button := Button.new()
 		button.text = "%s\n%s" % [item[1], item[2]]
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size.y = 44
-		button.add_theme_font_size_override("font_size", 11)
-		var selected := active_page == page or (page == "بیشتر" and active_page in ["فرماندهی", "شخصیت", "شهرها", "فناوری", "دیپلماسی", "استان‌ها", "دربار", "سال‌نامه"])
-		button.add_theme_color_override("font_color", Color("#ffffff") if selected else MUTED)
+		button.custom_minimum_size.y = 43
+		button.add_theme_font_size_override("font_size", 10)
+		var selected := active_page == page or (page == "بیشتر" and active_page in ["فرماندهی", "شخصیت", "شهرها", "فناوری", "دیپلماسی", "استان‌ها", "دربار", "سال‌نامه", "خاندان"])
+		button.add_theme_color_override("font_color", BLUE if selected else MUTED)
 		var style := StyleBoxFlat.new()
-		style.bg_color = GOLD if selected else PANEL
-		style.set_corner_radius_all(11)
+		style.bg_color = Color("#E6EEF7") if selected else PANEL
+		style.set_corner_radius_all(10)
 		style.border_color = BORDER
 		style.set_border_width_all(1)
 		button.add_theme_stylebox_override("normal", style)
 		button.pressed.connect(func(): active_page = page; notice = ""; _build_ui())
 		bar.add_child(button)
+	var year_button := Button.new()
+	year_button.text = "＋\nسال"
+	year_button.custom_minimum_size = Vector2(62, 43)
+	year_button.add_theme_font_size_override("font_size", 12)
+	year_button.add_theme_color_override("font_color", Color("#FFFFFF"))
+	var year_style := StyleBoxFlat.new()
+	year_style.bg_color = BLUE
+	year_style.set_corner_radius_all(11)
+	year_button.add_theme_stylebox_override("normal", year_style)
+	year_button.pressed.connect(_advance_year)
+	bar.add_child(year_button)
 
 func _page_more() -> void:
 	_section("همه بخش‌های بازی")
@@ -310,36 +320,49 @@ func _page_more() -> void:
 
 
 func _page_government() -> void:
-	_section("نمای کلی شاهنشاهی")
+	_section("وضعیت شاهنشاهی")
 	_panel_start()
-	_label("سال %d  ·  فرمانروای دودمان پارس" % data.year, 12, MUTED)
-	_label("%s  —  دوران فرمانروایی %d" % [str(data.ruler.get("name", data.king)), data.reign], 17, GOLD)
 	_meter("رضایت مردم", data.happiness)
-	_meter("ثبات سیاسی", data.stability)
-	_meter("وفاداری استان‌ها", _average_provinces())
+	_meter("معیشت", int(clamp(float(data.food) / max(1.0, float(data.people) * 3.0) * 100.0, 0.0, 100.0)))
+	_meter("دانش", int(clamp(float(data.science) + float(data.level - 1) * 12.0, 0.0, 100.0)))
+	_meter("شکوه", int(clamp(float(data.prestige), 0.0, 100.0)))
 	_panel_end()
-	_section("فرمان‌های سریع")
+	_section("رویدادهای سالانه")
+	_panel_start()
+	if data.history.is_empty():
+		_label("هنوز رویدادی ثبت نشده است.", 12, MUTED)
+	else:
+		var start_index: int = max(0, data.history.size() - 4)
+		for i in range(start_index, data.history.size()):
+			var event_row := HBoxContainer.new()
+			event_row.add_theme_constant_override("separation", 6)
+			_current_card.add_child(event_row)
+			var bullet := Label.new()
+			bullet.text = "◆"
+			bullet.add_theme_color_override("font_color", GOLD)
+			bullet.add_theme_font_size_override("font_size", 10)
+			event_row.add_child(bullet)
+			var event_text := Label.new()
+			event_text.text = str(data.history[i])
+			event_text.add_theme_font_size_override("font_size", 11)
+			event_text.add_theme_color_override("font_color", TEXT)
+			event_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			event_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			event_row.add_child(event_text)
+	_panel_end()
+	_section("فرمان‌های در دسترس")
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("h_separation", 7)
+	grid.add_theme_constant_override("v_separation", 7)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(grid)
 	_action_tile(grid, "🎉  جشن همگانی", "۱۲۰ سکه · رضایت +", Callable(self, "_celebrate"))
-	_action_tile(grid, "💧  آب‌رسانی", "۱۸۰ سکه · تولید غذا +", Callable(self, "_water_policy"))
-	_action_tile(grid, "🏛  دیدار فرمانداران", "وفاداری استان‌ها +", _meet_governors)
+	_action_tile(grid, "💧  آب‌رسانی", "۱۸۰ سکه · غذا +", Callable(self, "_water_policy"))
+	_action_tile(grid, "🏛  دیدار فرمانداران", "وفاداری +", _meet_governors)
 	_action_tile(grid, "📚  اصلاحات آموزشی", "۶۰ سکه · دانش +", _education_reform)
 	_action_tile(grid, "🛍  رونق بازار", "۸۰ سکه · تجارت +", _market_reform)
-	_action_tile(grid, "🤝  شورای بزرگان", "ثبات و وفاداری +", _council_meeting)
-	_section("آخرین گزارش")
-	_panel_start()
-	var latest := "هنوز رویدادی ثبت نشده است."
-	if not data.history.is_empty():
-		latest = str(data.history[data.history.size() - 1])
-	_label(latest, 12, TEXT)
-	_panel_end()
-	_button("⏩  آغاز سال تازه", _advance_year, GOLD)
-	_label("درآمد، جمعیت، منابع و رویدادهای سالانه محاسبه می‌شوند.", 10, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_action_tile(grid, "🤝  شورای بزرگان", "ثبات +", _council_meeting)
 
 func _average_provinces() -> int:
 	if data.provinces.is_empty():
