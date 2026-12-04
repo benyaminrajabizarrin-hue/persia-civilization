@@ -8,21 +8,61 @@ on:
 jobs:
   android-apk:
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3
     steps:
       - name: دریافت کد بازی
         uses: actions/checkout@v4
-      - name: بررسی نسخه و ابزارهای خروجی
+
+      - name: نصب جاوا
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: نصب ابزارهای اندروید
+        uses: android-actions/setup-android@v3
+
+      - name: نصب پلتفرم و ابزارهای ساخت اندروید
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: دریافت موتور Godot 4.3
+        run: |
+          curl -L --fail -o godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: نصب قالب‌های خروجی اندروید Godot
+        run: |
+          curl -L --fail -o templates.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          unzip -q templates.tpz -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+      - name: پیکربندی SDK و کلید آزمایشی
+        run: |
+          mkdir -p "$HOME/.android" "$HOME/.config/godot"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: بررسی نسخه و واردسازی پروژه
         run: |
           godot --version
-          mkdir -p build
-          test -f project.godot
-          test -f export_presets.cfg
-      - name: واردسازی و بررسی پروژه
-        run: godot --headless --editor --path . --quit
+          godot --headless --editor --path . --quit
+
       - name: ساخت APK آزمایشی
-        run: godot --headless --path . --export-debug "اندروید" build/tamaddon-pars.apk
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "اندروید" build/tamaddon-pars.apk
+          test -s build/tamaddon-pars.apk
+
       - name: انتشار فایل APK برای دانلود
         uses: actions/upload-artifact@v4
         with:
