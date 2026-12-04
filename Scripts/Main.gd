@@ -889,7 +889,7 @@ func _refresh() -> void:
 	_build_ui()
 
 func _open_support() -> void:
-	OS.shell_open("mailto:benyaminrajabizarrin@gmail.com?subject=" + Uri.encode("پیشنهاد یا پشتیبانی تمدن پارس"))
+	OS.shell_open("mailto:benyaminrajabizarrin@gmail.com")
 
 func _save_notice() -> void:
 	_save_game()
