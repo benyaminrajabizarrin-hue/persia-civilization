@@ -193,20 +193,11 @@ func _header_card() -> void:
 	subtitle.add_theme_font_size_override("font_size", 10)
 	subtitle.add_theme_color_override("font_color", Color("#D8E5F4"))
 	identity.add_child(subtitle)
-	var treasury := Label.new()
-	treasury.text = "🪙 %s" % _num(data.gold)
-	treasury.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	treasury.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	treasury.custom_minimum_size = Vector2(68, 34)
-	treasury.add_theme_font_size_override("font_size", 12)
-	treasury.add_theme_color_override("font_color", Color("#FFE1A6"))
 	var treasury_style := StyleBoxFlat.new()
 	treasury_style.bg_color = Color("#304F70")
 	treasury_style.set_corner_radius_all(9)
-	treasury.add_theme_stylebox_override("normal", treasury_style)
-	treasury.pressed.connect(func(): active_page = "اقتصاد"; _build_ui())
 	var treasury_button := Button.new()
-	treasury_button.text = treasury.text
+	treasury_button.text = "🪙 %s" % _num(data.gold)
 	treasury_button.custom_minimum_size = Vector2(70, 34)
 	treasury_button.add_theme_font_size_override("font_size", 12)
 	treasury_button.add_theme_color_override("font_color", Color("#FFE1A6"))
