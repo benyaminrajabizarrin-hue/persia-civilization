@@ -173,6 +173,7 @@ func _header_card() -> void:
 	topbar.add_child(card)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
+	row.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	card.add_child(row)
 	var emblem := Label.new()
 	emblem.text = str(data.ruler.get("emblem", "👑"))
@@ -278,68 +279,62 @@ func _navigation() -> void:
 
 func _page_more() -> void:
 	_section("همه بخش‌های بازی")
-	_text("هر بخش مستقل است؛ برای مدیریت قسمت‌های مختلف شاهنشاهی وارد بخش دلخواه شو.")
+	_text("بخش موردنظرت را انتخاب کن.")
 	var pages := [
-		["شخصیت", "👤", "پروفایل و ظاهر فرمانروا"],
-		["فرماندهی", "⚜", "حکومت‌ها و روابط قلمرویی"],
-		["شهرها", "🏙", "شهرها و سازندگی"],
-		["فناوری", "✧", "پژوهش و پیشرفت"],
-		["دیپلماسی", "🤝", "پیمان‌ها و مذاکره"],
-		["استان‌ها", "⌖", "استان‌ها و وفاداری"],
+		["شخصیت", "👤", "پروفایل فرمانروا"],
+		["فرماندهی", "⚜", "قلمروها و کارزارها"],
+		["شهرها", "🏙", "شهرسازی و توسعه"],
+		["فناوری", "✧", "پژوهش و فناوری"],
+		["دیپلماسی", "🤝", "پیمان و مذاکره"],
+		["استان‌ها", "⌖", "مدیریت استان‌ها"],
 		["دربار", "♛", "وزیران و مشاوران"],
-		["سال‌نامه", "▤", "تاریخچه دودمان"]
+		["سال‌نامه", "▤", "تاریخ دودمان"]
 	]
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 7)
-	grid.add_theme_constant_override("v_separation", 7)
+	grid.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(grid)
 	for item in pages:
 		var page: String = item[0]
-		var card := PanelContainer.new()
+		var button := Button.new()
+		button.text = "%s  %s\n%s" % [item[1], page, item[2]]
+		button.custom_minimum_size = Vector2(0, 58)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		button.add_theme_font_size_override("font_size", 12)
+		button.add_theme_color_override("font_color", BLUE)
+		button.layout_direction = Control.LAYOUT_DIRECTION_RTL
 		var style := StyleBoxFlat.new()
 		style.bg_color = PANEL
 		style.border_color = BORDER
 		style.set_border_width_all(1)
-		style.set_corner_radius_all(13)
-		style.content_margin_left = 9
-		style.content_margin_right = 9
-		style.content_margin_top = 8
-		style.content_margin_bottom = 8
-		card.add_theme_stylebox_override("panel", style)
-		grid.add_child(card)
-		var content := VBoxContainer.new()
-		content.add_theme_constant_override("separation", 3)
-		card.add_child(content)
-		var button := Button.new()
-		button.text = "%s  %s" % [item[1], page]
-		button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		button.custom_minimum_size.y = 34
-		button.add_theme_font_size_override("font_size", 13)
-		button.add_theme_color_override("font_color", GOLD)
-		button.flat = true
+		style.set_corner_radius_all(9)
+		style.content_margin_left = 8
+		style.content_margin_right = 8
+		style.content_margin_top = 5
+		style.content_margin_bottom = 5
+		button.add_theme_stylebox_override("normal", style)
+		var hover := style.duplicate()
+		hover.bg_color = Color("#EEF3F8")
+		button.add_theme_stylebox_override("hover", hover)
 		button.pressed.connect(func(): active_page = page; _build_ui())
-		content.add_child(button)
-		var detail := Label.new()
-		detail.text = item[2]
-		detail.add_theme_font_size_override("font_size", 10)
-		detail.add_theme_color_override("font_color", MUTED)
-		detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		content.add_child(detail)
+		grid.add_child(button)
 	_section("ذخیره و پشتیبانی")
 	_button("ذخیره بازی", _save_notice, PANEL_LIGHT)
 	_panel_start()
-	_label("پیشنهاد یا گزارش مشکل", 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_label("benyaminrajabizarrin@gmail.com", 12, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("پیشنهاد یا گزارش مشکل", 13, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("benyaminrajabizarrin@gmail.com", 11, TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	_button("ارسال ایمیل به پشتیبانی", _open_support, PANEL_LIGHT)
 	_panel_end()
-
-
 
 func _page_government() -> void:
 	_section("وضعیت شاهنشاهی")
 	var status_grid := GridContainer.new()
 	status_grid.columns = 2
+	status_grid.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	status_grid.add_theme_constant_override("h_separation", 7)
 	status_grid.add_theme_constant_override("v_separation", 5)
 	status_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -383,6 +378,7 @@ func _page_government() -> void:
 	_section("فرمان‌های سلطنتی")
 	var actions := GridContainer.new()
 	actions.columns = 2
+	actions.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	actions.add_theme_constant_override("h_separation", 6)
 	actions.add_theme_constant_override("v_separation", 6)
 	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -479,24 +475,25 @@ func _average_provinces() -> int:
 func _action_tile(grid: GridContainer, title: String, detail: String, callback: Callable) -> void:
 	var button := Button.new()
 	button.text = title + "\n" + detail
-	button.custom_minimum_size = Vector2(0, 54)
+	button.custom_minimum_size = Vector2(0, 49)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 12)
+	button.add_theme_font_size_override("font_size", 11)
 	button.add_theme_color_override("font_color", TEXT)
 	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL
 	style.border_color = BORDER
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(11)
-	style.content_margin_left = 5
-	style.content_margin_right = 5
-	style.content_margin_top = 5
-	style.content_margin_bottom = 5
+	style.set_corner_radius_all(9)
+	style.content_margin_left = 4
+	style.content_margin_right = 4
+	style.content_margin_top = 3
+	style.content_margin_bottom = 3
 	button.add_theme_stylebox_override("normal", style)
 	var hover := style.duplicate()
-	hover.bg_color = PANEL_LIGHT
+	hover.bg_color = Color("#EEF3F8")
 	button.add_theme_stylebox_override("hover", hover)
 	button.pressed.connect(callback)
 	grid.add_child(button)
