@@ -131,7 +131,7 @@ func _build_ui() -> void:
 	screen_layout.add_child(scroll)
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 4)
+	body.add_theme_constant_override("separation", 7)
 	body.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	scroll.add_child(body)
 	match active_page:
@@ -320,12 +320,12 @@ func _page_more() -> void:
 
 
 func _page_government() -> void:
-	# داشبورد فشرده و فهرست‌محور با الهام از ریتم رابط بازی‌های شبیه‌ساز زندگی
+	# صفحه اصلی فهرست‌محور؛ ریتم بصری شبیه بازی‌های شبیه‌ساز زندگی
 	_section("خلاصه شاهنشاهی")
 	var summary := GridContainer.new()
 	summary.columns = 2
-	summary.add_theme_constant_override("h_separation", 6)
-	summary.add_theme_constant_override("v_separation", 6)
+	summary.add_theme_constant_override("h_separation", 7)
+	summary.add_theme_constant_override("v_separation", 7)
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(summary)
 	_stat_card(summary, "خزانه", _num(data.gold) + " سکه")
@@ -342,39 +342,44 @@ func _page_government() -> void:
 	_section("رویدادهای سالانه")
 	_panel_start()
 	if data.history.is_empty():
-		_label("هنوز رویدادی ثبت نشده است.", 12, MUTED)
+		_label("هنوز رویدادی ثبت نشده است.", 14, MUTED)
 	else:
 		var start_index: int = max(0, data.history.size() - 4)
 		for i in range(start_index, data.history.size()):
 			var event_row := HBoxContainer.new()
-			event_row.add_theme_constant_override("separation", 6)
+			event_row.add_theme_constant_override("separation", 8)
 			_current_card.add_child(event_row)
 			var bullet := Label.new()
 			bullet.text = "◆"
 			bullet.add_theme_color_override("font_color", GOLD)
-			bullet.add_theme_font_size_override("font_size", 10)
+			bullet.add_theme_font_size_override("font_size", 12)
 			event_row.add_child(bullet)
 			var event_text := Label.new()
 			event_text.text = str(data.history[i])
-			event_text.add_theme_font_size_override("font_size", 12)
+			event_text.add_theme_font_size_override("font_size", 14)
 			event_text.add_theme_color_override("font_color", TEXT)
 			event_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			event_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			event_row.add_child(event_text)
 	_panel_end()
 	_section("فرمان‌های سلطنتی")
-	_action("🎉  جشن همگانی", "۱۲۰ سکه  ·  افزایش رضایت مردم", Callable(self, "_celebrate"))
-	_action("💧  آب‌رسانی", "۱۸۰ سکه  ·  افزایش ذخیره غذا", Callable(self, "_water_policy"))
+	_action("🎉  جشن همگانی", "۱۲۰ سکه · افزایش رضایت", Callable(self, "_celebrate"))
+	_action("💧  آب‌رسانی", "۱۸۰ سکه · افزایش غذا", Callable(self, "_water_policy"))
 	_action("🏛  دیدار فرمانداران", "افزایش وفاداری استان‌ها", _meet_governors)
-	_action("📚  اصلاحات آموزشی", "۶۰ سکه  ·  افزایش دانش", _education_reform)
-	_action("🛍  رونق بازار", "۸۰ سکه  ·  تقویت تجارت", _market_reform)
+	_action("📚  اصلاحات آموزشی", "۶۰ سکه · افزایش دانش", _education_reform)
+	_action("🛍  رونق بازار", "۸۰ سکه · تقویت تجارت", _market_reform)
 	_action("🤝  شورای بزرگان", "افزایش ثبات کشور", _council_meeting)
-	_section("گزارش قلمرو")
+	_section("وضعیت دربار و قلمرو")
 	_panel_start()
-	_label("قدرت حکومت: %d  ·  شکوه: %d  ·  رضایت: %d٪" % [data.army, data.prestige, data.happiness], 12, TEXT)
-	_label("سیاست اقتصادی: %s  ·  نرخ مالیات: %d٪" % [data.policy, data.tax_rate], 11, MUTED)
+	_label("فرمانروا: %s  ·  وارث: %s" % [str(data.king), str(data.heir)], 14, TEXT)
+	_label("قدرت حکومت: %d  ·  شکوه: %d  ·  رضایت: %d٪" % [data.army, data.prestige, data.happiness], 13, TEXT)
+	_label("سیاست اقتصادی: %s  ·  مالیات: %d٪" % [data.policy, data.tax_rate], 12, MUTED)
 	_button("مشاهده استان‌ها و نقشه", func(): active_page = "نقشه"; _build_ui(), PANEL_LIGHT)
 	_panel_end()
+	_section("دسترسی سریع")
+	_action("👑  خاندان و جانشینی", "وارث، خانواده و دودمان", func(): active_page = "خاندان"; _build_ui())
+	_action("🤝  روابط خارجی", "پیمان‌ها و حکومت‌های همسایه", func(): active_page = "دیپلماسی"; _build_ui())
+	_action("🏗  شهرسازی", "ساخت‌وساز و توسعه شهرها", func(): active_page = "شهرها"; _build_ui())
 
 func _average_provinces() -> int:
 	if data.provinces.is_empty():
@@ -1150,10 +1155,10 @@ func _panel_start() -> void:
 	style.border_color = BORDER
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(9)
-	style.content_margin_left = 8
-	style.content_margin_right = 8
-	style.content_margin_top = 5
-	style.content_margin_bottom = 5
+	style.content_margin_left = 11
+	style.content_margin_right = 11
+	style.content_margin_top = 9
+	style.content_margin_bottom = 9
 	panel.add_theme_stylebox_override("panel", style)
 	body.add_child(panel)
 	var column := VBoxContainer.new()
@@ -1170,7 +1175,7 @@ func _panel_end() -> void:
 func _section(title: String) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 7)
-	row.custom_minimum_size.y = 21
+	row.custom_minimum_size.y = 27
 	body.add_child(row)
 	var marker := ColorRect.new()
 	marker.color = GOLD
@@ -1178,7 +1183,7 @@ func _section(title: String) -> void:
 	row.add_child(marker)
 	var heading := Label.new()
 	heading.text = title
-	heading.add_theme_font_size_override("font_size", 13)
+	heading.add_theme_font_size_override("font_size", 15)
 	heading.add_theme_color_override("font_color", GOLD)
 	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1195,9 +1200,9 @@ func _action(title: String, detail: String, callback: Callable, primary := false
 	_current_card.add_child(row)
 	var action_button := Button.new()
 	action_button.text = title
-	action_button.custom_minimum_size = Vector2(0, 39)
+	action_button.custom_minimum_size = Vector2(0, 50)
 	action_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	action_button.add_theme_font_size_override("font_size", 13)
+	action_button.add_theme_font_size_override("font_size", 15)
 	action_button.add_theme_color_override("font_color", BLUE)
 	var action_style := StyleBoxFlat.new()
 	action_style.bg_color = PANEL_LIGHT
@@ -1209,12 +1214,12 @@ func _action(title: String, detail: String, callback: Callable, primary := false
 	row.add_child(action_button)
 	var info := Label.new()
 	info.text = detail
-	info.custom_minimum_size.x = 150
+	info.custom_minimum_size.x = 125
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.add_theme_font_size_override("font_size", 10)
+	info.add_theme_font_size_override("font_size", 12)
 	info.add_theme_color_override("font_color", MUTED)
 	row.add_child(info)
 	_panel_end()
@@ -1235,7 +1240,7 @@ func _meter(title: String, value: int) -> void:
 	bar.max_value = 100
 	bar.value = clampi(value, 0, 100)
 	bar.show_percentage = false
-	bar.custom_minimum_size.y = 5
+	bar.custom_minimum_size.y = 8
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = GOLD
 	fill.set_corner_radius_all(8)
@@ -1258,7 +1263,7 @@ func _stat_card(grid: GridContainer, title: String, value: String) -> void:
 	style.content_margin_top = 6
 	style.content_margin_bottom = 6
 	panel.add_theme_stylebox_override("panel", style)
-	panel.custom_minimum_size = Vector2(0, 58)
+	panel.custom_minimum_size = Vector2(0, 68)
 	var column := VBoxContainer.new()
 	panel.add_child(column)
 	var heading := Label.new()
