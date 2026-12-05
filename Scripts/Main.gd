@@ -320,18 +320,7 @@ func _page_more() -> void:
 
 
 func _page_government() -> void:
-	# صفحه اصلی فهرست‌محور؛ ریتم بصری شبیه بازی‌های شبیه‌ساز زندگی
-	_section("خلاصه شاهنشاهی")
-	var summary := GridContainer.new()
-	summary.columns = 2
-	summary.add_theme_constant_override("h_separation", 7)
-	summary.add_theme_constant_override("v_separation", 7)
-	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_child(summary)
-	_stat_card(summary, "خزانه", _num(data.gold) + " سکه")
-	_stat_card(summary, "جمعیت", _num(data.people) + " هزار نفر")
-	_stat_card(summary, "ذخیره غذا", _num(data.food))
-	_stat_card(summary, "استان‌ها", str(data.provinces.size()))
+	# داشبورد فشرده و فهرست‌محور با ریتم شبیه بازی‌های شبیه‌ساز زندگی
 	_section("وضعیت شاهنشاهی")
 	_panel_start()
 	_meter("رضایت مردم", data.happiness)
@@ -339,47 +328,80 @@ func _page_government() -> void:
 	_meter("دانش", int(clamp(float(data.science) + float(data.level - 1) * 12.0, 0.0, 100.0)))
 	_meter("شکوه", int(clamp(float(data.prestige), 0.0, 100.0)))
 	_panel_end()
+
+	# نوار آمار کوتاه؛ به‌جای کارت‌های بزرگ و فضای پرت
+	var stats := HBoxContainer.new()
+	stats.add_theme_constant_override("separation", 5)
+	body.add_child(stats)
+	_compact_stat(stats, "خزانه", _num(data.gold) + " سکه")
+	_compact_stat(stats, "جمعیت", _num(data.people) + " هزار")
+	_compact_stat(stats, "استان", str(data.provinces.size()))
+
 	_section("رویدادهای سالانه")
 	_panel_start()
+	var history_start: int = max(0, data.history.size() - 3)
 	if data.history.is_empty():
-		_label("هنوز رویدادی ثبت نشده است.", 14, MUTED)
+		_label("هنوز رویدادی ثبت نشده است.", 12, MUTED)
 	else:
-		var start_index: int = max(0, data.history.size() - 4)
-		for i in range(start_index, data.history.size()):
-			var event_row := HBoxContainer.new()
-			event_row.add_theme_constant_override("separation", 8)
-			_current_card.add_child(event_row)
+		for i in range(history_start, data.history.size()):
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 5)
+			_current_card.add_child(row)
 			var bullet := Label.new()
 			bullet.text = "◆"
 			bullet.add_theme_color_override("font_color", GOLD)
-			bullet.add_theme_font_size_override("font_size", 12)
-			event_row.add_child(bullet)
-			var event_text := Label.new()
-			event_text.text = str(data.history[i])
-			event_text.add_theme_font_size_override("font_size", 14)
-			event_text.add_theme_color_override("font_color", TEXT)
-			event_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			event_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			event_row.add_child(event_text)
+			bullet.add_theme_font_size_override("font_size", 10)
+			row.add_child(bullet)
+			var line := Label.new()
+			line.text = str(data.history[i])
+			line.add_theme_font_size_override("font_size", 12)
+			line.add_theme_color_override("font_color", TEXT)
+			line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			row.add_child(line)
 	_panel_end()
+
 	_section("فرمان‌های سلطنتی")
-	_action("🎉  جشن همگانی", "۱۲۰ سکه · افزایش رضایت", Callable(self, "_celebrate"))
-	_action("💧  آب‌رسانی", "۱۸۰ سکه · افزایش غذا", Callable(self, "_water_policy"))
-	_action("🏛  دیدار فرمانداران", "افزایش وفاداری استان‌ها", _meet_governors)
-	_action("📚  اصلاحات آموزشی", "۶۰ سکه · افزایش دانش", _education_reform)
-	_action("🛍  رونق بازار", "۸۰ سکه · تقویت تجارت", _market_reform)
-	_action("🤝  شورای بزرگان", "افزایش ثبات کشور", _council_meeting)
-	_section("وضعیت دربار و قلمرو")
+	var actions := GridContainer.new()
+	actions.columns = 2
+	actions.add_theme_constant_override("h_separation", 5)
+	actions.add_theme_constant_override("v_separation", 5)
+	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(actions)
+	_action_tile(actions, "🎉 جشن همگانی", "۱۲۰ سکه · رضایت +", Callable(self, "_celebrate"))
+	_action_tile(actions, "💧 آب‌رسانی", "۱۸۰ سکه · غذا +", Callable(self, "_water_policy"))
+	_action_tile(actions, "🏛 دیدار فرمانداران", "وفاداری +", _meet_governors)
+	_action_tile(actions, "📚 اصلاحات آموزشی", "۶۰ سکه · دانش +", _education_reform)
+	_action_tile(actions, "🛍 رونق بازار", "۸۰ سکه · تجارت +", _market_reform)
+	_action_tile(actions, "🤝 شورای بزرگان", "ثبات +", _council_meeting)
+
+	_section("گزارش دربار")
 	_panel_start()
-	_label("فرمانروا: %s  ·  وارث: %s" % [str(data.king), str(data.heir)], 14, TEXT)
-	_label("قدرت حکومت: %d  ·  شکوه: %d  ·  رضایت: %d٪" % [data.army, data.prestige, data.happiness], 13, TEXT)
-	_label("سیاست اقتصادی: %s  ·  مالیات: %d٪" % [data.policy, data.tax_rate], 12, MUTED)
-	_button("مشاهده استان‌ها و نقشه", func(): active_page = "نقشه"; _build_ui(), PANEL_LIGHT)
+	_label("%s  ·  وارث: %s" % [str(data.king), str(data.heir)], 12, TEXT)
+	_label("قدرت حکومت %d   |   مالیات %d٪   |   سیاست %s" % [data.army, data.tax_rate, data.policy], 11, MUTED)
 	_panel_end()
-	_section("دسترسی سریع")
-	_action("👑  خاندان و جانشینی", "وارث، خانواده و دودمان", func(): active_page = "خاندان"; _build_ui())
-	_action("🤝  روابط خارجی", "پیمان‌ها و حکومت‌های همسایه", func(): active_page = "دیپلماسی"; _build_ui())
-	_action("🏗  شهرسازی", "ساخت‌وساز و توسعه شهرها", func(): active_page = "شهرها"; _build_ui())
+	_action("مشاهده استان‌ها و نقشه", "قلمرو و حکومت‌های همسایه", func(): active_page = "نقشه"; _build_ui())
+
+func _compact_stat(parent: HBoxContainer, title: String, value: String) -> void:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL
+	style.border_color = BORDER
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 5
+	style.content_margin_right = 5
+	style.content_margin_top = 4
+	style.content_margin_bottom = 4
+	card.add_theme_stylebox_override("panel", style)
+	parent.add_child(card)
+	var label := Label.new()
+	label.text = title + "  " + value
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 10)
+	label.add_theme_color_override("font_color", TEXT)
+	card.add_child(label)
 
 func _average_provinces() -> int:
 	if data.provinces.is_empty():
