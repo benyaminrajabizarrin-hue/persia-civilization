@@ -1,16 +1,16 @@
 extends Control
 
 const SAVE_PATH := "user://تمدن_پارس_ذخیره.json"
-# هویت بصری نسخه اولیه: آبی شاهانه، زمینه روشن و جزئیات طلایی
-const GOLD := Color("#D9A441")
+# رابط مینیمال و فشرده با الهام از شبیه‌سازهای زندگی
+const GOLD := Color("#D7A83E")
 const PANEL := Color("#FFFFFF")
-const PANEL_LIGHT := Color("#EEF3F8")
-const BG := Color("#F3F6FA")
-const MUTED := Color("#718096")
-const TEXT := Color("#243247")
-const BORDER := Color("#DCE4ED")
-const BLUE := Color("#183B66")
-const BLUE_LIGHT := Color("#24558B")
+const PANEL_LIGHT := Color("#F7F7F5")
+const BG := Color("#F1F1EE")
+const MUTED := Color("#777A80")
+const TEXT := Color("#25282D")
+const BORDER := Color("#E2E2DE")
+const BLUE := Color("#243B53")
+const BLUE_LIGHT := Color("#38536F")
 
 var data: Dictionary = {}
 var body: VBoxContainer
@@ -112,13 +112,13 @@ func _build_ui() -> void:
 	add_child(background)
 	var safe := MarginContainer.new()
 	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	safe.add_theme_constant_override("margin_left", 9)
-	safe.add_theme_constant_override("margin_right", 9)
-	safe.add_theme_constant_override("margin_top", 7)
-	safe.add_theme_constant_override("margin_bottom", 7)
+	safe.add_theme_constant_override("margin_left", 7)
+	safe.add_theme_constant_override("margin_right", 7)
+	safe.add_theme_constant_override("margin_top", 5)
+	safe.add_theme_constant_override("margin_bottom", 5)
 	add_child(safe)
 	screen_layout = VBoxContainer.new()
-	screen_layout.add_theme_constant_override("separation", 5)
+	screen_layout.add_theme_constant_override("separation", 3)
 	safe.add_child(screen_layout)
 	topbar = VBoxContainer.new()
 	topbar.add_theme_constant_override("separation", 0)
@@ -131,7 +131,7 @@ func _build_ui() -> void:
 	screen_layout.add_child(scroll)
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 5)
+	body.add_theme_constant_override("separation", 4)
 	body.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	scroll.add_child(body)
 	match active_page:
@@ -160,11 +160,11 @@ func _header_card() -> void:
 	var card := PanelContainer.new()
 	var card_style := StyleBoxFlat.new()
 	card_style.bg_color = BLUE
-	card_style.set_corner_radius_all(15)
-	card_style.content_margin_left = 12
-	card_style.content_margin_right = 12
-	card_style.content_margin_top = 9
-	card_style.content_margin_bottom = 9
+	card_style.set_corner_radius_all(10)
+	card_style.content_margin_left = 10
+	card_style.content_margin_right = 10
+	card_style.content_margin_top = 6
+	card_style.content_margin_bottom = 6
 	card.add_theme_stylebox_override("panel", card_style)
 	topbar.add_child(card)
 	var row := HBoxContainer.new()
@@ -172,7 +172,7 @@ func _header_card() -> void:
 	card.add_child(row)
 	var emblem := Label.new()
 	emblem.text = str(data.ruler.get("emblem", "👑"))
-	emblem.add_theme_font_size_override("font_size", 27)
+	emblem.add_theme_font_size_override("font_size", 22)
 	emblem.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(emblem)
 	var identity := VBoxContainer.new()
@@ -191,7 +191,7 @@ func _header_card() -> void:
 	identity.add_child(subtitle)
 	var profile := Button.new()
 	profile.text = "👤"
-	profile.custom_minimum_size = Vector2(40, 38)
+	profile.custom_minimum_size = Vector2(34, 32)
 	profile.add_theme_font_size_override("font_size", 18)
 	profile.add_theme_color_override("font_color", BLUE)
 	var profile_style := StyleBoxFlat.new()
@@ -320,49 +320,79 @@ func _page_more() -> void:
 
 
 func _page_government() -> void:
-	_section("وضعیت شاهنشاهی")
+	# داشبورد فشرده و فهرست‌محور با الهام از شبیه‌سازهای زندگی
+	_panel_start()
+	_label("خلاصه شاهنشاهی", 13, GOLD)
+	var stats_grid := GridContainer.new()
+	stats_grid.columns = 2
+	stats_grid.add_theme_constant_override("h_separation", 8)
+	stats_grid.add_theme_constant_override("v_separation", 4)
+	_current_card.add_child(stats_grid)
+	_compact_stat(stats_grid, "خزانه", _num(data.gold) + " سکه")
+	_compact_stat(stats_grid, "جمعیت", _num(data.people) + " هزار")
+	_compact_stat(stats_grid, "غله", _num(data.food))
+	_compact_stat(stats_grid, "قلمرو", _num(data.land) + " استان")
+	_compact_stat(stats_grid, "رضایت", str(data.happiness) + "٪")
+	_compact_stat(stats_grid, "ثبات", str(data.stability) + "٪")
+	_panel_end()
+	_section("شاخص‌های کشور")
 	_panel_start()
 	_meter("رضایت مردم", data.happiness)
 	_meter("معیشت", int(clamp(float(data.food) / max(1.0, float(data.people) * 3.0) * 100.0, 0.0, 100.0)))
 	_meter("دانش", int(clamp(float(data.science) + float(data.level - 1) * 12.0, 0.0, 100.0)))
 	_meter("شکوه", int(clamp(float(data.prestige), 0.0, 100.0)))
 	_panel_end()
-	_section("رویدادهای سالانه")
+	_section("رویدادهای اخیر")
 	_panel_start()
 	if data.history.is_empty():
-		_label("هنوز رویدادی ثبت نشده است.", 12, MUTED)
+		_label("هنوز رویدادی ثبت نشده است.", 11, MUTED)
 	else:
-		var start_index: int = max(0, data.history.size() - 4)
-		for i in range(start_index, data.history.size()):
+		var first_event: int = max(0, data.history.size() - 3)
+		for i in range(data.history.size() - 1, first_event - 1, -1):
 			var event_row := HBoxContainer.new()
-			event_row.add_theme_constant_override("separation", 6)
+			event_row.add_theme_constant_override("separation", 5)
 			_current_card.add_child(event_row)
 			var bullet := Label.new()
-			bullet.text = "◆"
+			bullet.text = "•"
 			bullet.add_theme_color_override("font_color", GOLD)
-			bullet.add_theme_font_size_override("font_size", 10)
 			event_row.add_child(bullet)
 			var event_text := Label.new()
 			event_text.text = str(data.history[i])
-			event_text.add_theme_font_size_override("font_size", 11)
+			event_text.add_theme_font_size_override("font_size", 10)
 			event_text.add_theme_color_override("font_color", TEXT)
 			event_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			event_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			event_row.add_child(event_text)
 	_panel_end()
-	_section("فرمان‌های در دسترس")
+	_section("فرمان‌های سریع")
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 7)
-	grid.add_theme_constant_override("v_separation", 7)
+	grid.add_theme_constant_override("h_separation", 5)
+	grid.add_theme_constant_override("v_separation", 5)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(grid)
-	_action_tile(grid, "🎉  جشن همگانی", "۱۲۰ سکه · رضایت +", Callable(self, "_celebrate"))
-	_action_tile(grid, "💧  آب‌رسانی", "۱۸۰ سکه · غذا +", Callable(self, "_water_policy"))
-	_action_tile(grid, "🏛  دیدار فرمانداران", "وفاداری +", _meet_governors)
-	_action_tile(grid, "📚  اصلاحات آموزشی", "۶۰ سکه · دانش +", _education_reform)
-	_action_tile(grid, "🛍  رونق بازار", "۸۰ سکه · تجارت +", _market_reform)
-	_action_tile(grid, "🤝  شورای بزرگان", "ثبات +", _council_meeting)
+	_action_tile(grid, "جشن همگانی", "۱۲۰ سکه · رضایت +", Callable(self, "_celebrate"))
+	_action_tile(grid, "آب‌رسانی", "۱۸۰ سکه · غذا +", Callable(self, "_water_policy"))
+	_action_tile(grid, "دیدار فرمانداران", "وفاداری +", _meet_governors)
+	_action_tile(grid, "اصلاحات آموزشی", "۶۰ سکه · دانش +", _education_reform)
+	_action_tile(grid, "رونق بازار", "۸۰ سکه · تجارت +", _market_reform)
+	_action_tile(grid, "شورای بزرگان", "ثبات +", _council_meeting)
+
+func _compact_stat(grid: GridContainer, title: String, value: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	var name_label := Label.new()
+	name_label.text = title
+	name_label.add_theme_font_size_override("font_size", 10)
+	name_label.add_theme_color_override("font_color", MUTED)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_label)
+	var value_label := Label.new()
+	value_label.text = value
+	value_label.add_theme_font_size_override("font_size", 11)
+	value_label.add_theme_color_override("font_color", TEXT)
+	row.add_child(value_label)
+	grid.add_child(row)
 
 func _average_provinces() -> int:
 	if data.provinces.is_empty():
@@ -375,7 +405,7 @@ func _average_provinces() -> int:
 func _action_tile(grid: GridContainer, title: String, detail: String, callback: Callable) -> void:
 	var button := Button.new()
 	button.text = title + "\n" + detail
-	button.custom_minimum_size = Vector2(0, 68)
+	button.custom_minimum_size = Vector2(0, 54)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 12)
 	button.add_theme_color_override("font_color", TEXT)
@@ -1137,11 +1167,11 @@ func _panel_start() -> void:
 	style.bg_color = PANEL
 	style.border_color = BORDER
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(12)
-	style.content_margin_left = 9
-	style.content_margin_right = 9
-	style.content_margin_top = 7
-	style.content_margin_bottom = 7
+	style.set_corner_radius_all(9)
+	style.content_margin_left = 8
+	style.content_margin_right = 8
+	style.content_margin_top = 5
+	style.content_margin_bottom = 5
 	panel.add_theme_stylebox_override("panel", style)
 	body.add_child(panel)
 	var column := VBoxContainer.new()
@@ -1158,7 +1188,7 @@ func _panel_end() -> void:
 func _section(title: String) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 7)
-	row.custom_minimum_size.y = 26
+	row.custom_minimum_size.y = 21
 	body.add_child(row)
 	var marker := ColorRect.new()
 	marker.color = GOLD
@@ -1166,7 +1196,7 @@ func _section(title: String) -> void:
 	row.add_child(marker)
 	var heading := Label.new()
 	heading.text = title
-	heading.add_theme_font_size_override("font_size", 15)
+	heading.add_theme_font_size_override("font_size", 13)
 	heading.add_theme_color_override("font_color", GOLD)
 	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1198,7 +1228,7 @@ func _meter(title: String, value: int) -> void:
 	bar.max_value = 100
 	bar.value = clampi(value, 0, 100)
 	bar.show_percentage = false
-	bar.custom_minimum_size.y = 7
+	bar.custom_minimum_size.y = 5
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = GOLD
 	fill.set_corner_radius_all(8)
@@ -1255,9 +1285,9 @@ func _label(value: String, size: int = 17, color: Color = TEXT, alignment: int =
 func _button(caption: String, action: Callable, color: Color) -> void:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(0, 42)
+	button.custom_minimum_size = Vector2(0, 36)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_font_size_override("font_size", 12)
 	button.add_theme_color_override("font_color", TEXT)
 	button.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	var style := StyleBoxFlat.new()
