@@ -320,79 +320,61 @@ func _page_more() -> void:
 
 
 func _page_government() -> void:
-	# داشبورد فشرده و فهرست‌محور با الهام از شبیه‌سازهای زندگی
-	_panel_start()
-	_label("خلاصه شاهنشاهی", 13, GOLD)
-	var stats_grid := GridContainer.new()
-	stats_grid.columns = 2
-	stats_grid.add_theme_constant_override("h_separation", 8)
-	stats_grid.add_theme_constant_override("v_separation", 4)
-	_current_card.add_child(stats_grid)
-	_compact_stat(stats_grid, "خزانه", _num(data.gold) + " سکه")
-	_compact_stat(stats_grid, "جمعیت", _num(data.people) + " هزار")
-	_compact_stat(stats_grid, "غله", _num(data.food))
-	_compact_stat(stats_grid, "قلمرو", _num(data.land) + " استان")
-	_compact_stat(stats_grid, "رضایت", str(data.happiness) + "٪")
-	_compact_stat(stats_grid, "ثبات", str(data.stability) + "٪")
-	_panel_end()
-	_section("شاخص‌های کشور")
+	# داشبورد فشرده و فهرست‌محور با الهام از ریتم رابط بازی‌های شبیه‌ساز زندگی
+	_section("خلاصه شاهنشاهی")
+	var summary := GridContainer.new()
+	summary.columns = 2
+	summary.add_theme_constant_override("h_separation", 6)
+	summary.add_theme_constant_override("v_separation", 6)
+	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(summary)
+	_stat_card(summary, "خزانه", _num(data.gold) + " سکه")
+	_stat_card(summary, "جمعیت", _num(data.people) + " هزار نفر")
+	_stat_card(summary, "ذخیره غذا", _num(data.food))
+	_stat_card(summary, "استان‌ها", str(data.provinces.size()))
+	_section("وضعیت شاهنشاهی")
 	_panel_start()
 	_meter("رضایت مردم", data.happiness)
 	_meter("معیشت", int(clamp(float(data.food) / max(1.0, float(data.people) * 3.0) * 100.0, 0.0, 100.0)))
 	_meter("دانش", int(clamp(float(data.science) + float(data.level - 1) * 12.0, 0.0, 100.0)))
 	_meter("شکوه", int(clamp(float(data.prestige), 0.0, 100.0)))
 	_panel_end()
-	_section("رویدادهای اخیر")
+	_section("رویدادهای سالانه")
 	_panel_start()
 	if data.history.is_empty():
-		_label("هنوز رویدادی ثبت نشده است.", 11, MUTED)
+		_label("هنوز رویدادی ثبت نشده است.", 12, MUTED)
 	else:
-		var first_event: int = max(0, data.history.size() - 3)
-		for i in range(data.history.size() - 1, first_event - 1, -1):
+		var start_index: int = max(0, data.history.size() - 4)
+		for i in range(start_index, data.history.size()):
 			var event_row := HBoxContainer.new()
-			event_row.add_theme_constant_override("separation", 5)
+			event_row.add_theme_constant_override("separation", 6)
 			_current_card.add_child(event_row)
 			var bullet := Label.new()
-			bullet.text = "•"
+			bullet.text = "◆"
 			bullet.add_theme_color_override("font_color", GOLD)
+			bullet.add_theme_font_size_override("font_size", 10)
 			event_row.add_child(bullet)
 			var event_text := Label.new()
 			event_text.text = str(data.history[i])
-			event_text.add_theme_font_size_override("font_size", 10)
+			event_text.add_theme_font_size_override("font_size", 12)
 			event_text.add_theme_color_override("font_color", TEXT)
 			event_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			event_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			event_row.add_child(event_text)
 	_panel_end()
-	_section("فرمان‌های سریع")
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 5)
-	grid.add_theme_constant_override("v_separation", 5)
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_child(grid)
-	_action_tile(grid, "جشن همگانی", "۱۲۰ سکه · رضایت +", Callable(self, "_celebrate"))
-	_action_tile(grid, "آب‌رسانی", "۱۸۰ سکه · غذا +", Callable(self, "_water_policy"))
-	_action_tile(grid, "دیدار فرمانداران", "وفاداری +", _meet_governors)
-	_action_tile(grid, "اصلاحات آموزشی", "۶۰ سکه · دانش +", _education_reform)
-	_action_tile(grid, "رونق بازار", "۸۰ سکه · تجارت +", _market_reform)
-	_action_tile(grid, "شورای بزرگان", "ثبات +", _council_meeting)
-
-func _compact_stat(grid: GridContainer, title: String, value: String) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	var name_label := Label.new()
-	name_label.text = title
-	name_label.add_theme_font_size_override("font_size", 10)
-	name_label.add_theme_color_override("font_color", MUTED)
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name_label)
-	var value_label := Label.new()
-	value_label.text = value
-	value_label.add_theme_font_size_override("font_size", 11)
-	value_label.add_theme_color_override("font_color", TEXT)
-	row.add_child(value_label)
-	grid.add_child(row)
+	_section("فرمان‌های سلطنتی")
+	_action("🎉  جشن همگانی", "۱۲۰ سکه  ·  افزایش رضایت مردم", Callable(self, "_celebrate"))
+	_action("💧  آب‌رسانی", "۱۸۰ سکه  ·  افزایش ذخیره غذا", Callable(self, "_water_policy"))
+	_action("🏛  دیدار فرمانداران", "افزایش وفاداری استان‌ها", _meet_governors)
+	_action("📚  اصلاحات آموزشی", "۶۰ سکه  ·  افزایش دانش", _education_reform)
+	_action("🛍  رونق بازار", "۸۰ سکه  ·  تقویت تجارت", _market_reform)
+	_action("🤝  شورای بزرگان", "افزایش ثبات کشور", _council_meeting)
+	_section("گزارش قلمرو")
+	_panel_start()
+	_label("قدرت حکومت: %d  ·  شکوه: %d  ·  رضایت: %d٪" % [data.army, data.prestige, data.happiness], 12, TEXT)
+	_label("سیاست اقتصادی: %s  ·  نرخ مالیات: %d٪" % [data.policy, data.tax_rate], 11, MUTED)
+	_button("مشاهده استان‌ها و نقشه", func(): active_page = "نقشه"; _build_ui(), PANEL_LIGHT)
+	_panel_end()
 
 func _average_provinces() -> int:
 	if data.provinces.is_empty():
@@ -1208,8 +1190,33 @@ func _text(value: String) -> void:
 
 func _action(title: String, detail: String, callback: Callable, primary := false) -> void:
 	_panel_start()
-	_button(title, callback, GOLD if primary else PANEL_LIGHT)
-	_label(detail, 11, MUTED)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_current_card.add_child(row)
+	var action_button := Button.new()
+	action_button.text = title
+	action_button.custom_minimum_size = Vector2(0, 39)
+	action_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_button.add_theme_font_size_override("font_size", 13)
+	action_button.add_theme_color_override("font_color", BLUE)
+	var action_style := StyleBoxFlat.new()
+	action_style.bg_color = PANEL_LIGHT
+	action_style.border_color = BORDER
+	action_style.set_border_width_all(1)
+	action_style.set_corner_radius_all(8)
+	action_button.add_theme_stylebox_override("normal", action_style)
+	action_button.pressed.connect(callback)
+	row.add_child(action_button)
+	var info := Label.new()
+	info.text = detail
+	info.custom_minimum_size.x = 150
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_theme_font_size_override("font_size", 10)
+	info.add_theme_color_override("font_color", MUTED)
+	row.add_child(info)
 	_panel_end()
 
 func _meter(title: String, value: int) -> void:
